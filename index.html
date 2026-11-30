@@ -199,13 +199,15 @@ async function trPass(){
   if(document.querySelector('[data-tr]:not([data-done])'))trPass();
 }
 new MutationObserver(()=>{clearTimeout(window._trT);window._trT=setTimeout(trPass,150)}).observe(document.body,{childList:true,subtree:true});
+// 아이폰·아이패드 사파리처럼 내장 번역기가 없는 브라우저용 (무료, 키 없음)
+const webTranslator={translate:async t=>{const r=await fetch('https://translate.googleapis.com/translate_a/single?'+new URLSearchParams({client:'gtx',sl:'en',tl:'ko',dt:'t',q:t}));const j=await r.json();return j[0].map(x=>x[0]).join('')}};
 async function trEnable(){
   const b=$('#trBtn');
-  if(!('Translator' in self)){b.textContent='이 브라우저는 내장 번역 미지원';setTimeout(()=>b.textContent='영어 제목 한글로 보기',4000);
-    b.title='크롬 최신 버전에서만 돼. 크롬 업데이트하거나, 화면 우클릭 → 한국어로 번역';return}
+  // 크롬 내장 번역기 → 안 되면 웹 번역으로 자동 전환
+  if(!('Translator' in self))translator=translator||webTranslator;
   try{
     if(!translator){b.textContent='번역기 준비 중...';
-      translator=await Translator.create({sourceLanguage:'en',targetLanguage:'ko',monitor(m){m.addEventListener('downloadprogress',e=>b.textContent='번역 모델 받는 중 '+Math.round(e.loaded*100)+'%')}});}
+      try{translator=await Translator.create({sourceLanguage:'en',targetLanguage:'ko',monitor(m){m.addEventListener('downloadprogress',e=>b.textContent='번역 모델 받는 중 '+Math.round(e.loaded*100)+'%')}})}catch(e){translator=webTranslator}}
     trOn=true;document.body.classList.add('trOn');b.textContent='번역 끄기';b.classList.add('ghost');store.set('of_trOn',true);
     document.querySelectorAll('[data-done]').forEach(el=>{if(!el.nextElementSibling?.classList.contains('ko'))delete el.dataset.done});
     trPass();
@@ -217,7 +219,7 @@ $('#trBtn').addEventListener('click',()=>{
   trEnable();
 });
 // 한 번 켜둔 적 있으면 다음부터 자동으로 켬 (모델이 이미 받아져 있을 때)
-(async()=>{try{if(store.get('of_trOn',false)&&'Translator' in self&&await Translator.availability({sourceLanguage:'en',targetLanguage:'ko'})==='available')trEnable()}catch(e){}})();
+(async()=>{try{if(!store.get('of_trOn',false))return;if(!('Translator' in self))return trEnable();if(await Translator.availability({sourceLanguage:'en',targetLanguage:'ko'})==='available')trEnable()}catch(e){}})();
 function alertBox(m){$('#log').textContent+=m+'\n'}
 let DATA={channels:[],videos:[]};
 // ===== 영상 길이 필터 =====
@@ -808,7 +810,7 @@ function csv(rows){
 }
 function dl(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 // ===== 기기 동기화 (비공개 Gist) =====
-const GH='https://api.github.com',SYNC_KEYS=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('of_')&&!['of_key','of_tr','of_ghtok','of_gist','of_syncAt'].includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
+const GH='https://api.github.com',SYNC_KEYS=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('of_')&&!['of_key','of_ghtok','of_gist','of_syncAt'].includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
 const tok=()=>{try{return localStorage.getItem('of_ghtok')||''}catch(e){return''}};
 const gh=async(path,opt={})=>{const r=await fetch(GH+path,{...opt,headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw new Error(r.status===401?'토큰이 틀렸거나 만료됐어':'GitHub '+r.status);return r.json()};
 const syncMsg=m=>{$('#syncState').textContent=m};
@@ -831,7 +833,7 @@ async function syncPull(force){
     if(!force&&d.at<=store.get('of_syncAt',0)){syncMsg('켜짐 · 최신 상태 ('+fmtAt(d.at)+' 기준)');return false}
     applying=true;
     for(const [k,v] of Object.entries(d.settings||{})){try{localStorage.setItem(k,v)}catch(e){}const el=document.getElementById(k.slice(3));if(el&&'value' in el){try{el.value=JSON.parse(v)}catch(e){}}}
-    Object.assign(notes,store.get('of_notes',{}));
+    Object.assign(notes,store.get('of_notes',{}));Object.assign(trCache,store.get('of_tr',{}));
     if(d.data?.videos?.length){DATA={channels:d.data.channels,videos:d.data.videos};saveData();$('#re').disabled=false;compute();$('#lastAt').textContent='다른 기기에서 가져온 데이터 ('+fmtAt(d.at)+')'}
     store.set('of_syncAt',d.at);applying=false;syncMsg('켜짐 · 받아옴 '+fmtAt(d.at));return true;
   }catch(e){applying=false;syncMsg('불러오기 실패: '+e.message);return false}
