@@ -315,7 +315,12 @@ $('#go').addEventListener('click',async()=>{
 $('#re').addEventListener('click',compute);
 
 const kw=id=>$('#'+id).value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
-const isTopic=v=>{const inc=kw('inc'),exc=kw('exc'),sv=kw('save');const t=(v.title+' '+(v.tags||[]).join(' ')).toLowerCase();if(exc.some(k=>t.includes(k)))return sv.some(k=>t.includes(k));return !inc.length||inc.some(k=>t.includes(k))};
+// 음악 커버·연주 영상은 '마음', '기억' 같은 단어가 많아서 기본으로 걸러냄
+const NOISE=['커버','cover','연주','어쿠스틱','acoustic','통기타','기타 치','가사','lyrics','뮤직비디오','official mv','m/v','플레이리스트','playlist','노래방','라이브 클립','live clip'];
+// 흔한 단어 (노래 제목에도 많이 나옴) — 채널 판별할 땐 빼고 봄
+const WEAK=new Set(['마음','행복','기억','잠','감정','관계','공부','성공','동기','의지','self','mental','emotion','memory','success','focus','happiness','attention','lazy']);
+const isStrongTopic=v=>{const t=(v.title+' '+(v.tags||[]).join(' ')).toLowerCase();return kw('inc').filter(k=>!WEAK.has(k)).some(k=>t.includes(k))};
+const isTopic=v=>{const inc=kw('inc'),exc=kw('exc'),sv=kw('save');const t=(v.title+' '+(v.tags||[]).join(' ')).toLowerCase();if(exc.some(k=>t.includes(k))||NOISE.some(k=>t.includes(k)))return sv.some(k=>t.includes(k));return !inc.length||inc.some(k=>t.includes(k))};
 function compute(){
   const period=+$('#period').value,minage=+$('#minage').value,topn=+$('#topn').value===0?1e9:(+$('#topn').value||5),subf=$('#subf').value==='1',now=Date.now();
   const seenV=new Set(),favIds=new Set(DATA.videos.filter(v=>v.fav).map(v=>v.id));
@@ -329,7 +334,11 @@ function compute(){
   const med={};for(const k in byCh)med[k]=median(byCh[k]);
   pool.forEach(v=>{v.xMed=med[v.ch]?v.views/med[v.ch]:0;v.xSub=v.subs?v.views/v.subs:0;v.out=false;v.rank=0});
   const inc=kw('inc'),exc=kw('exc');
-  const topic=pool.filter(v=>v.fav||isTopic(v));
+  // 구독으로 자동 추가된 채널은 영상 30% 이상이 주제에 맞을 때만 포함 (통기타·요리 채널 등이 우연히 '마음' 같은 단어로 섞이는 것 방지)
+  const chRate={};pool.forEach(v=>{const r=chRate[v.ch]=chRate[v.ch]||{n:0,t:0};r.n++;if(isTopic(v)&&isStrongTopic(v))r.t++});
+  DATA.offCh=DATA.channels.filter(c=>c.sub&&chRate[c.id]&&chRate[c.id].t/chRate[c.id].n<0.3);
+  const offIds=new Set(DATA.offCh.map(c=>c.id));
+  const topic=pool.filter(v=>v.fav||(!offIds.has(v.ch)&&isTopic(v)));
   // 아웃라이어: 채널별 주제 영상 인기순 상위 N개 중 조회수 >= 구독자 수
   const tByCh={};topic.forEach(v=>(tByCh[v.ch]=tByCh[v.ch]||[]).push(v));
   for(const k in tByCh)tByCh[k].sort((a,b)=>b.views-a.views).slice(0,topn).forEach((v,i)=>{v.rank=i+1;v.out=!subf||!v.subs||v.views>=v.subs});
@@ -353,7 +362,7 @@ function compute(){
 
 function stats(){
   const p=DATA.pool,o=p.filter(v=>v.out);
-  $('#stats').innerHTML=[['채널',DATA.channels.length],['분석 영상',p.length],['주제 밖 제외',DATA.dropped||0],['아웃라이어',o.length],['내가 고른 영상',p.filter(v=>v.fav).length],['비율',p.length?Math.round(o.length/p.length*100)+'%':'-']].map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+  $('#stats').innerHTML=[['채널',DATA.channels.length],['분석 영상',p.length],['주제 밖 제외',DATA.dropped||0],['주제 밖 구독 채널',(DATA.offCh||[]).length],['아웃라이어',o.length],['내가 고른 영상',p.filter(v=>v.fav).length],['비율',p.length?Math.round(o.length/p.length*100)+'%':'-']].map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
 }
 
 function addKw(words){
@@ -730,9 +739,9 @@ async function thumbReport(o,r){
 }
 let insightCh='';
 function vCh(){
-  const rows=DATA.channels.map(c=>{const vs=DATA.pool.filter(v=>v.ch===c.id),o=vs.filter(v=>v.out);const best=[...vs].sort((a,b)=>b.xMed-a.xMed)[0];return{c,n:vs.length,o:o.length,med:DATA.med[c.id]||0,best}});
+  const rows=DATA.channels.filter(c=>!(DATA.offCh||[]).includes(c)).map(c=>{const vs=DATA.pool.filter(v=>v.ch===c.id),o=vs.filter(v=>v.out);const best=[...vs].sort((a,b)=>b.xMed-a.xMed)[0];return{c,n:vs.length,o:o.length,med:DATA.med[c.id]||0,best}});
   if(!DATA.channels.some(c=>c.id===insightCh))insightCh=DATA.channels[0]?.id||'';
-  $('#view').innerHTML=`<div class="panel scroll"><table><thead><tr><th>채널</th><th class="n">구독자</th><th class="n">영상</th><th class="n">중앙 조회수</th><th class="n">아웃라이어</th><th>최고 아웃라이어</th></tr></thead><tbody>${rows.map(x=>`<tr class="chrow" data-ch="${esc(x.c.id)}" style="cursor:pointer;${x.c.id===insightCh?'background:#eee':''}"><td><b>${esc(x.c.title)}</b>${x.c.sub?' <span class="badge">구독</span>':''}</td><td class="n">${x.c.subs?fmtN(x.c.subs):'비공개'}</td><td class="n">${x.n}</td><td class="n">${fmtN(Math.round(x.med))}</td><td class="n">${x.o}</td><td>${x.best?tt(x.best.title)+' <span class="hint">('+x.best.xMed.toFixed(1)+'x)</span>':'-'}</td></tr>`).join('')}</tbody></table><p class="hint">채널을 누르면 아래에 인사이트가 나와.</p></div><div id="ins" style="margin-top:14px"></div>`;
+  $('#view').innerHTML=`<div class="panel scroll"><table><thead><tr><th>채널</th><th class="n">구독자</th><th class="n">영상</th><th class="n">중앙 조회수</th><th class="n">아웃라이어</th><th>최고 아웃라이어</th></tr></thead><tbody>${rows.map(x=>`<tr class="chrow" data-ch="${esc(x.c.id)}" style="cursor:pointer;${x.c.id===insightCh?'background:#eee':''}"><td><b>${esc(x.c.title)}</b>${x.c.sub?' <span class="badge">구독</span>':''}</td><td class="n">${x.c.subs?fmtN(x.c.subs):'비공개'}</td><td class="n">${x.n}</td><td class="n">${fmtN(Math.round(x.med))}</td><td class="n">${x.o}</td><td>${x.best?tt(x.best.title)+' <span class="hint">('+x.best.xMed.toFixed(1)+'x)</span>':'-'}</td></tr>`).join('')}</tbody></table><p class="hint">채널을 누르면 아래에 인사이트가 나와.${(DATA.offCh||[]).length?' · 주제와 안 맞아서 뺀 구독 채널: '+DATA.offCh.map(c=>esc(c.title)).join(', '):''}</p></div><div id="ins" style="margin-top:14px"></div>`;
   document.querySelectorAll('.chrow').forEach(r=>r.addEventListener('click',()=>{insightCh=r.dataset.ch;vCh()}));
   insight();
 }
@@ -839,7 +848,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $('#syncPush').addEventListener('click',syncPush);
 // 열 때 저장된 데이터 불러오기
 (async()=>{const d=await loadData();if(d&&d.videos?.length){DATA={channels:d.channels,videos:d.videos};$('#re').disabled=false;compute();
-  $('#lastAt').textContent='마지막으로 가져온 시각: '+fmtAt(d.at)+' · 저장된 데이터로 보는 중. 최신 조회수나 새 영상이 필요할 때만 '유튜브에서 최신 데이터 받기'를 눌러.'}
+  $('#lastAt').textContent='마지막으로 가져온 시각: '+fmtAt(d.at)+' · 저장된 데이터로 보는 중. 최신 조회수나 새 영상이 필요할 때만 "유튜브에서 최신 데이터 받기"를 눌러.'}
   if(tok()){syncMsg('켜짐 · 확인 중...');await syncPull(false)}})();
 }
 </script>
