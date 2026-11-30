@@ -1141,9 +1141,9 @@ vw.addEventListener('input',e=>{
 vw.addEventListener('change',e=>{if(tab==='studio'&&e.target.dataset.b==='ep.problem')vStudio()});
 vw.addEventListener('click',e=>{
   if(tab!=='studio')return;const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;let b=curBook(),i=curIdea();
-  if(a==='newEp'){const e=newEp();ST.eps.unshift(e);stEp=e.id}
-  else if(a==='selEp'){stEp=el.dataset.id}
-  else if(a==='epBack'){stEp=''}
+  if(a==='newEp'){const e=newEp();ST.eps.unshift(e);stEp=e.id;stIdea=''}
+  else if(a==='selEp'){stEp=el.dataset.id;stIdea=''}
+  else if(a==='epBack'){stEp='';stIdea=''}
   else if(a==='epTitle'){curEp().title=el.dataset.t}
   else if(a==='epToggle'){const e=curEp(),k=e.chIds.indexOf(el.dataset.id);if(k>=0)e.chIds.splice(k,1);else e.chIds.push(el.dataset.id)}
   else if(a==='epCopy'){copyText(epFull(curEp()),el,'복사됨');return}
