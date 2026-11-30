@@ -834,6 +834,8 @@ $('#ghtok').value=tok();
 $('#syncOn').addEventListener('click',async()=>{const t=$('#ghtok').value.trim();if(!t){syncMsg('토큰을 넣어줘');return}try{localStorage.setItem('of_ghtok',t)}catch(e){}syncMsg('연결 중...');
   const pulled=await syncPull(true);if(!pulled&&DATA.videos.length)await syncPush();if(!pulled&&!DATA.videos.length)syncMsg('켜짐 · 아직 올린 데이터가 없어')});
 $('#syncPull').addEventListener('click',()=>syncPull(true));
+// 다른 앱 보다가 돌아오면 최신 내용 확인
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tok()&&!syncing)syncPull(false)});
 $('#syncPush').addEventListener('click',syncPush);
 // 열 때 저장된 데이터 불러오기
 (async()=>{const d=await loadData();if(d&&d.videos?.length){DATA={channels:d.channels,videos:d.videos};$('#re').disabled=false;compute();
