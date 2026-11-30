@@ -52,8 +52,9 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .ko{display:block;font-size:.9em;font-weight:500;color:#555;margin-top:2px}.ko::before{content:'↳ '}
 body:not(.trOn) .ko{display:none}
 .empty{padding:40px;text-align:center;color:var(--mute)}
-.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.dash .panel{padding:14px}.dash b{display:block;font-size:17px;margin:2px 0}
-@media(max-width:800px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}.dash .panel{padding:14px}.dash b{display:block;font-size:17px;margin:2px 0}
+@media(max-width:600px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ic.sel{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
 .studio{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}@media(max-width:800px){.studio{grid-template-columns:1fr}}
 .bk{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px;font-weight:400}.bk.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}.bk .hint{display:block}
 .ilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.ic{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:0;padding:10px 12px}.ic:hover{border-color:var(--ink)}
@@ -846,15 +847,18 @@ const allIdeas=()=>ST.books.flatMap(b=>b.ideas.map(i=>({...i,_book:b})));
 const josa=(w,p)=>{const c=String(w||'').trim().slice(-1).charCodeAt(0);const has=c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0;return w+(p==='이가'?(has?'이':'가'):p==='을를'?(has?'을':'를'):p==='은는'?(has?'은':'는'):(has?'과':'와'))};
 const STATUS=[['idea','아이디어'],['checked','수요 확인'],['script','대본'],['record','녹음'],['draw','그림'],['edit','편집'],['done','업로드']];
 const stLabel=s=>(STATUS.find(x=>x[0]===s)||STATUS[0])[1];
+// 실제로 터진 심리 영상(PsychToons, Psychology with Ben, AsapSCIENCE, Sentis 등) 자막을 뜯어서 만든 틀
 const BEATS=[
- ['recap','지난 실천',.08,'지난 영상에서 해본 실천 결과 한두 문장. 첫 영상이면 비워둬.'],
- ['empathy','공감 장면',.1,'캐릭터가 겪는 일상 장면. "새벽 2시, 내일 일찍 일어나야 하는데 또 폰을 본다."'],
- ['question','질문',.06,'"왜 우리는 ~할까?" 한 문장.'],
- ['belief','흔한 통념',.1,'사람들이 보통 믿는 답.'],
- ['truth','사실은',.28,'책 속 문장·연구·실험으로 뒤집기. 출처(책 쪽수, 논문)를 꼭 남겨.'],
- ['why','뇌·마음의 원리',.18,'왜 그렇게 되는지 쉬운 비유로.'],
- ['action','오늘의 작은 실천',.14,'시청자와 내가 같이 해볼 것 하나. 다음 영상에서 결과를 말한다고 예고.'],
- ['close','마무리',.06,'한 줄 정리 + 다음 영상 질문.']];
+ ['empathy','장면 (0~15초)',.12,'2인칭으로, 숫자·시간·감각을 구체적으로. "알람이 울리고 딱 40초. 이불 속에서 손이 먼저 휴대폰을 찾는다."'],
+ ['question','질문',.05,'시청자 속마음 그대로. "나는 대체 왜 이럴까?"'],
+ ['belief','흔한 통념',.08,'"보통은 의지가 약해서라고 하지."'],
+ ['truth','아무도 말 안 해주는 것 + 첫 근거',.24,'1분 안에 첫 근거가 나와야 해. 책 문장 + 연구자·연도. "2012년 호프만 연구팀은…"'],
+ ['why','원리 (비유 하나)',.18,'개념 이름 하나 → 일상 비유 하나로만. 여러 개 넣으면 흐려져.'],
+ ['you','네 삶으로 치면',.12,'"지금 네 하루로 치면…" 시청자 상황에 대입하고 "네 탓이 아니야"로 안심시키기.'],
+ ['reframe','한 줄 정리',.04,'기억에 남는 한 문장. "넌 의지 문제가 아니라 예측 문제야."'],
+ ['action','작은 실천',.09,'딱 하나, 하루 5분 이내. "이번 주에 이것만 해봐."'],
+ ['recap','내 실천 결과',.05,'끝부분에 짧게. 지난 실천을 해본 결과 한두 문장. (처음 보는 사람이 나가지 않게 앞이 아니라 여기)'],
+ ['close','마무리',.03,'다음 질문으로 끝내기. "그럼 왜 우리는 ~할까?"']];
 const newIdea=src=>({id:uid(),src,topic:'',kwEn:'',belief:'',truth:'',step:1,status:'idea',demand:null,title:'',thumb:'',beats:{},scenes:[],practice:{action:'',days:7,start:null,log:[],result:''},url:'',stats:null,doneAt:null,created:Date.now()});
 const secOf=t=>Math.round(String(t||'').replace(/\s/g,'').length/4.5);
 const mmss=s=>Math.floor(s/60)+'분 '+String(s%60).padStart(2,'0')+'초';
@@ -869,6 +873,8 @@ function sampleBook(){
    belief:'보통은 정보가 부족해서, 아직 덜 따져봐서라고 생각해. 그래서 리뷰를 더 읽고 장단점을 적는다. 감정은 빼고 이성적으로 생각해야 좋은 선택을 한다고 믿으니까.',
    truth:'그런데 사실은 반대야. 신경과학자 안토니오 다마지오가 만난 환자 엘리엇은 뇌 수술 뒤에도 지능과 기억력, 논리력이 멀쩡했어. 딱 하나, 감정을 느끼는 부분이 무뎌졌지. 그러자 다음 진료 날짜 하나 정하는 데 한참을 장단점만 늘어놓았어. 화요일은 이래서 좋고, 목요일은 저래서 좋고. 감정이 사라지자 고를 수가 없게 된 거야 (다마지오, 『데카르트의 오류』, 1994). 『더 브레인』에서도 결정은 몸이 보내는 신호에 기대고 있다고 말해 (책 해당 쪽 확인).',
    why:'뇌는 선택지마다 몸의 느낌을 하나씩 붙여둬. 예전에 비슷한 걸 골랐을 때 좋았는지 싫었는지를 기억했다가, 가슴이 가볍거나 찜찜한 느낌으로 알려주는 거야. 다마지오는 이걸 신체 표지라고 불렀어. 이 신호가 없으면 모든 선택지가 똑같은 무게가 되고, 끝없이 비교만 하게 돼. 리뷰를 계속 읽는 건 정보가 부족해서가 아니라 몸의 신호를 안 듣고 있어서일지도 몰라.',
+   you:'지금 네 하루로 치면, 점심 메뉴든 이직이든 장단점 표가 길어질수록 더 못 고르는 그 순간이야. 네가 우유부단해서가 아니야. 몸의 신호를 꺼두고 머리로만 고르려고 해서 그래.',
+   reframe:'넌 생각이 부족한 게 아니라, 느낌을 안 듣고 있는 거야.',
    action:'그래서 이번 주에 하나만 해볼게. 사소한 걸 고를 때 선택지를 하나씩 떠올리고, 3초 동안 몸 느낌을 확인하는 거야. 가벼운지, 살짝 무거운지. 그리고 가벼운 쪽을 고른다. 나도 7일 동안 점심 메뉴로 해보고, 결과는 다음 영상에서 말해줄게.',
    close:'좋은 결정은 감정을 빼는 게 아니라 감정을 듣는 거야. 그럼 다음 질문. 왜 우리는 무시당하면 진짜로 아플까?'};
   a.scenes=['배달앱 화면 앞에서 굳어 있는 캐릭터, 시계 바늘만 돈다','"정보 부족?" 말풍선과 끝없이 이어지는 리뷰 종이','진료실, 멀쩡히 웃고 있는 엘리엇과 달력','화요일과 목요일 사이에서 저울이 계속 흔들리는 그림','선택지마다 작은 하트·먹구름이 붙는 뇌 그림','가슴에 손 얹고 눈 감은 캐릭터, 3초 카운트','다음 화 예고: 혼자 남겨진 캐릭터의 뒷모습'];
@@ -894,17 +900,20 @@ function stDash(){
    <div class="panel"><div class="hint">오늘의 실천</div>${pd||'<span class="hint">진행 중인 실천이 없어. 아이디어의 ⑤ 실천 단계에서 시작해.</span>'}</div>
    <div class="panel"><div class="hint">다음 업로드 목표</div><b>${left<=0?'이번 주 안에':left+'일 남음'}</b><div class="hint">${ST.cad===7?'주 1편':ST.cad+'일마다 1편'} · 연속 ${streak}주</div></div>
    <div class="panel"><div class="hint">쌓아둔 아이디어</div><b>${stock}편</b><div class="hint">${stock>=4?'한 달치 확보됨':'4편 이상 쌓아두면 덜 쫓겨'}</div></div>
+   ${yppCard()}
   </div>`;
 }
 
 function vStudio(){
   const b=curBook(),i=curIdea();
-  let h=`<div class="panel" style="margin-bottom:14px;border-color:var(--ink)"><b>영상 1편 = 책 속 한 문장 + 내가 해본 작은 실천.</b> <span class="hint">실천 결과는 다음 영상의 오프닝이 돼. 책 1권에서 영상 4~5편을 뽑는 게 목표야.</span></div>`+stDash();
+  let h=`<div class="panel" style="margin-bottom:14px;border-color:var(--ink)"><b>한 번 쓰고 세 번 내보내기.</b> <span class="hint">매주 책 속 문장 하나로 <b>챕터</b>(2~4분)를 쓰고, 그 실천을 직접 해봐. 챕터마다 <b>숏폼·릴스</b>를 뽑고, 챕터 3~4개가 모이면 10~15분 <b>에피소드</b>로 합쳐. 짧게 꾸준히 만들면서 수익화에 필요한 시청시간도 채우는 구조야.</span></div>`+stDash();
   h+=`<div class="studio"><div class="panel books"><div class="row" style="justify-content:space-between;align-items:center"><b>읽는 책</b><button class="ghost" data-act="newBook" style="min-height:34px;padding:4px 10px">+ 책 추가</button></div>
    ${ST.books.length?ST.books.map(x=>`<button class="bk${x.id===stBook?' on':''}" data-act="selBook" data-b="${x.id}"><b>${esc(x.title||'제목 없음')}</b><span class="hint">${esc(x.author||'')} · 아이디어 ${x.ideas.length} · 업로드 ${x.ideas.filter(y=>y.status==='done').length}</span></button>`).join(''):'<p class="hint">읽고 있는 책을 추가해.</p>'}${ST.books.some(x=>x.sample)?'':'<button class="ghost" data-act="sample" style="min-height:34px;margin-top:10px;width:100%;font-size:13px">예시 책으로 흐름 보기</button>'}
-   <label style="margin-top:14px">업로드 주기</label><select data-set="cad"><option value="7"${ST.cad===7?' selected':''}>주 1편</option><option value="14"${ST.cad===14?' selected':''}>2주 1편</option><option value="4"${ST.cad===4?' selected':''}>주 2편</option></select>
-   <label style="margin-top:10px">목표 영상 길이</label><select data-set="len">${[2,3,4,5].map(m=>`<option value="${m}"${ST.len===m?' selected':''}>${m}분</option>`).join('')}</select></div>
-   <div>${i?stIdeaView(b,i):b?stBookView(b):'<div class="panel empty">왼쪽에서 책을 추가하거나, <b>예시 책으로 흐름 보기</b>를 눌러서 완성된 예시부터 봐.</div>'}</div></div>`;
+   <div class="row" style="justify-content:space-between;align-items:center;margin-top:18px"><b>에피소드 (합본)</b><button class="ghost" data-act="newEp" style="min-height:34px;padding:4px 10px">+ 에피소드</button></div>
+   ${ST.eps.length?ST.eps.map(x=>`<button class="bk${x.id===stEp?' on':''}" data-act="selEp" data-id="${x.id}"><b>${esc(x.title||x.problem||'제목 없음')}</b><span class="hint">챕터 ${x.chIds.length}개 · ${stLabel(x.status)}</span></button>`).join(''):'<p class="hint">챕터 대본이 3개쯤 쌓이면 만들어.</p>'}
+   <label style="margin-top:14px">챕터 업로드 주기</label><select data-set="cad"><option value="7"${ST.cad===7?' selected':''}>주 1편</option><option value="14"${ST.cad===14?' selected':''}>2주 1편</option><option value="4"${ST.cad===4?' selected':''}>주 2편</option></select>
+   <label style="margin-top:10px">챕터 목표 길이</label><select data-set="len">${[2,3,4,5].map(m=>`<option value="${m}"${ST.len===m?' selected':''}>${m}분</option>`).join('')}</select></div>
+   <div>${stEp&&curEp()?epView(curEp()):i?stIdeaView(b,i):b?stBookView(b):'<div class="panel empty">왼쪽에서 책을 추가하거나, <b>예시 책으로 흐름 보기</b>를 눌러서 완성된 예시부터 봐.</div>'}</div></div>`;
   $('#view').innerHTML=h;bindNotes();
 }
 
@@ -948,18 +957,21 @@ function stIdeaView(b,i){
    h+=`<p class="hint" style="margin-top:0">고정된 틀이야. 칸만 채우면 ${ST.len}분짜리 대본이 돼. 대략 1초에 4~5글자로 읽는다고 보고 길이를 계산해.</p>
    <div class="row" style="align-items:center"><b id="tot">≈ ${mmss(tot)}</b><span class="hint">/ 목표 ${ST.len}분</span><span style="flex:1"></span><button class="ghost" data-act="scriptPrompt">Claude한테 초안 요청 복사</button></div>
    ${BEATS.map(([k,l,r,ph])=>`<div class="beat"><label>${l} <span class="hint" data-sec="${k}">${secOf(i.beats[k])}초 / 목표 ${Math.round(tgt*r)}초</span>${k==='recap'&&prev?` <button class="ghost" data-act="usePrev" data-id="${prev.id}" style="min-height:28px;padding:2px 8px;font-size:12px">지난 실천 결과 넣기</button>`:''}</label><textarea data-beat="${k}" placeholder="${esc(ph)}">${esc(i.beats[k]||'')}</textarea></div>`).join('')}
-   ${i.scenes?.length?`<p style="margin:14px 0 6px"><b>그림 장면</b></p><ol class="hint">${i.scenes.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+   <div id="chk">${stChecks(i)}</div>
+   ${i.scenes?.length?`<p style="margin:14px 0 6px"><b>그림 장면</b> <button class="ghost" data-act="scenePrompt" style="min-height:28px;padding:2px 8px;font-size:12px">그림 프롬프트 복사 (힉스필드용)</button></p><ol class="hint">${i.scenes.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
    <details style="margin-top:10px"><summary class="hint">Claude 초안 붙여넣기</summary><textarea id="simp" placeholder="Claude가 준 { ... } 결과를 통째로 붙여넣어" style="min-height:80px;margin-top:6px"></textarea><button data-act="importScript" style="margin-top:6px">대본 칸에 채우기</button> <span id="simsg" class="hint"></span></details>
    <div class="row" style="margin-top:12px"><button data-act="setStatus" data-st="script" class="ghost">대본 완성 표시</button><button data-act="step" data-s="5">다음: 실천 →</button></div>`;}
-  if(s===5){const p=i.practice,now=today();h+=`<p class="hint" style="margin-top:0">이 영상의 "오늘의 작은 실천"을 내가 먼저 해봐. 결과는 다음 영상의 첫 장면이 되고, 이게 너만의 이야기가 돼.</p>
+  if(s===5){const p=i.practice,now=today();h+=`<p class="hint" style="margin-top:0">이 영상의 "오늘의 작은 실천"을 내가 먼저 해봐. 결과는 다음 영상 끝부분 \"내 실천 결과\"에 들어가고, 에피소드에서는 증거가 돼. 다른 채널엔 없는 너만의 이야기야.</p>
    <div class="row"><div style="flex:3 1 240px"><label>작은 실천 (하루 5분 이내)</label><input data-b="idea.practice.action" value="${esc(p.action)}" placeholder="할 일을 시작하기 전에 '2분만 하자'고 말하기"></div><div><label>기간</label><select data-b="idea.practice.days">${[3,7,14,21].map(d=>`<option value="${d}"${p.days===d?' selected':''}>${d}일</option>`).join('')}</select></div></div>
    ${p.start?`<div class="log">${Array.from({length:p.days},(_,k)=>{const t=p.start+k*864e5;return `<button data-act="tick" data-id="${i.id}" data-d="${k}" class="${p.log[k]?'on':''}${t>now?' fut':''}">${dstr(t)}<br>${p.log[k]?'✓':''}</button>`}).join('')}</div><p class="hint">${p.log.filter(Boolean).length} / ${p.days}일 완료</p>`:`<button data-act="startPrac" style="margin-top:10px">오늘부터 시작</button>`}
-   <label style="margin-top:12px">해보니 어땠어? (다음 영상 오프닝에 들어가)</label><textarea data-b="idea.practice.result" placeholder="3일째부터 시작이 쉬워졌다. 대신 저녁엔 효과가 없었다.">${esc(p.result)}</textarea>
+   <label style="margin-top:12px">해보니 어땠어? (다음 영상 "내 실천 결과"에 들어가)</label><textarea data-b="idea.practice.result" placeholder="3일째부터 시작이 쉬워졌다. 대신 저녁엔 효과가 없었다.">${esc(p.result)}</textarea>
    <div class="row" style="margin-top:12px"><button data-act="step" data-s="6">다음: 발행 →</button></div>`;}
   if(s===6){h+=`<p class="hint" style="margin-top:0">지금 단계를 눌러서 표시해. 업로드하면 링크를 넣고 7일 뒤 조회수를 확인해.</p>
    <div class="steps">${STATUS.slice(1).map(([k,l])=>`<button data-act="setStatus" data-st="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
    <label style="margin-top:12px">업로드한 영상 링크</label><input data-b="idea.url" value="${esc(i.url)}" placeholder="https://youtu.be/...">
    <div class="row" style="margin-top:8px"><button class="ghost" data-act="stats">조회수 확인</button><span class="hint" style="align-self:center">${i.stats?`조회수 ${fmtN(i.stats.views)} · 좋아요 ${fmtN(i.stats.likes)} · 댓글 ${fmtN(i.stats.comments)} (${dstr(i.stats.at)} 기준)`:''}</span></div>
+   <p style="margin:18px 0 6px"><b>숏폼 컷 (유튜브 쇼츠·인스타 릴스)</b> <span class="hint">대본에서 자동으로 뽑았어. 60초 안쪽으로 다듬어서 본편 올리기 전후로 올려. 구독자를 데려오는 통로야.</span></p>
+   <textarea id="shortTxt" style="min-height:120px">${esc(stShort(i))}</textarea><div class="row" style="margin-top:6px"><span class="hint" style="align-self:center">≈ ${secOf(stShort(i))}초</span><button class="ghost" data-act="copyShort" style="min-height:32px">복사</button></div>
    ${stReview()}`;}
   return h+`</div><p style="margin-top:12px"><button class="ghost" data-act="delIdea" style="min-height:32px;font-size:13px">이 아이디어 삭제</button></p>`;
 }
@@ -969,6 +981,26 @@ function stReview(){
   const med=median(up.map(x=>x.stats.views));
   return `<p style="margin:16px 0 6px"><b>내 영상 비교</b> <span class="hint">내 중앙 조회수 ${fmtN(Math.round(med))}</span></p><table><tbody>${up.sort((a,b)=>b.stats.views-a.stats.views).map(x=>`<tr><td>${esc(x.title||x.topic)}</td><td class="n">${fmtN(x.stats.views)}</td><td class="n">${(x.stats.views/Math.max(med,1)).toFixed(1)}x</td></tr>`).join('')}</tbody></table>`;
 }
+// 잘 된 영상들의 공통점으로 만든 대본 점검표
+function stChecks(i){
+  const B=i.beats,tot=BEATS.reduce((s,[k])=>s+secOf(B[k]),0),tgt=ST.len*60,first=secOf(B.empathy)+secOf(B.question)+secOf(B.belief)+secOf(B.truth);
+  const c=[
+   [/\d/.test(B.empathy||'')&&/(너|네|당신)|[가-힣]+다\./.test(B.empathy||''),'장면에 구체적인 숫자나 시간이 있어 (예: "40초", "새벽 2시")'],
+   [/(19|20)\d\d/.test(B.truth||''),'"사실은"에 연구자·연도 같은 근거가 있어'],
+   [first<=75,'첫 근거가 1분 15초 안에 나와 (지금 약 '+first+'초)'],
+   [(B.reframe||'').length>=8,'기억에 남는 한 줄 정리가 있어'],
+   [/(너|네|당신)/.test(B.you||''),'"네 삶으로 치면"으로 시청자에게 연결했어'],
+   [(B.action||'').length>=8,'작은 실천이 하나 있어'],
+   [tot>=tgt*.75&&tot<=tgt*1.25,`길이가 목표 ±25% 안이야 (≈ ${mmss(tot)})`]];
+  const ok=c.filter(x=>x[0]).length;
+  return `<div class="panel" style="margin-top:14px;padding:12px 14px"><b>대본 점검 ${ok}/${c.length}</b> <span class="hint">잘 된 영상들의 공통점</span><div style="margin-top:6px">${c.map(([v,t])=>`<div class="hint" style="color:${v?'var(--ink)':'#999'}">${v?'✓':'○'} ${t}</div>`).join('')}</div></div>`;
+}
+function stShort(i){const B=i.beats;
+  const sents=x=>String(x||'').split(/(?<=[.?!])\s+/).map(z=>z.trim()).filter(z=>z.length>=12&&!/^(그런데|그래서|하지만)?\s*(사실은 반대야|이번 주에 하나만|그럼 다음 질문)/.test(z));
+  const best=(x,re)=>{const a=sents(x);return a.find(z=>re&&re.test(z))||a.sort((p,q)=>q.length-p.length)[0]||''};
+  return [sents(B.empathy)[0]||'',B.question||'',best(B.truth,/(19|20)\d\d|연구|실험/),B.reframe||best(B.why),B.action?'이번 주엔 이것만 해봐. '+best(B.action,/(확인|해봐|하기|하는 거야|고르)/):'','전체 이야기는 채널에서.'].filter(Boolean).join('\n')}
+// 그림 스타일 고정 (상뻬풍 펜 스케치 + 콩 모양 몸통 캐릭터)
+const SCENE_STYLE='Loose black ink pen sketch in the spirit of mid-century French editorial cartoons, rough uneven smudged line weight, lots of white space, warm off-white paper, 16:9. Recurring main character: thin bean-shaped body, dot eyes, long thin arms, almost no clothing detail except a single line at the wrists, no text in the image. Scene:';
 function stTitles(i){
   const t=i.topic||'이것',b=i.belief,tr=i.truth,a=i.practice.action,d=i.practice.days;
   return [...new Set([
@@ -979,7 +1011,10 @@ function stTitles(i){
     `뇌과학자가 말하는 ${t}의 비밀`,
     a?`${d}일 동안 ${a} 해봤더니`:`${josa(t,'을를')} ${d}일 실험해봤다`,
     `당신이 ${t}에서 벗어나지 못하는 이유`,
-    `${t}, 이 한 가지만 바꿔도 달라진다`])].filter(Boolean);
+    `${t}, 이 한 가지만 바꿔도 달라진다`,
+    `${t}에서 빨리 벗어나는 사람들의 공통된 심리`,
+    b?`${t}의 진짜 비밀 (${b.replace(/다$/,'') }가 아닙니다)`:`${t}의 진짜 비밀 (의지가 아닙니다)`,
+    a?`3일만 이렇게 해보세요: ${a}`:`3일이면 ${josa(t,'이가')} 달라지는 뇌과학`])].filter(Boolean);
 }
 async function stCheck(i){
   if(!$('#key').value.trim()){$('#ckmsg').textContent='설정에서 API 키를 먼저 넣어줘.';return}
@@ -1013,38 +1048,119 @@ ${i.beats.recap?'지난 실천 결과: '+i.beats.recap:''}
 ${i.demand?.refs?.length?'잘 된 레퍼런스: '+i.demand.refs.slice(0,3).map(v=>v.title).join(' / '):''}
 
 규칙:
-- 공감 가는 일상 장면으로 시작하고, "사실은"은 책 내용과 신뢰할 수 있는 연구로만 뒤집어. 출처(책 쪽수, 논문 저자·연도)를 대본 안에 괄호로 남겨. 확실하지 않은 연구는 쓰지 마.
-- 내 경험은 짧게. 말투는 친근한 반말 나레이션. 총 분량은 ${ST.len}분 (약 ${ST.len*270}자).
+- 잘 된 심리 영상의 공통 구조를 따라: 2인칭으로 숫자·시간이 들어간 구체적 장면으로 시작 → 시청자 속마음 질문 → 흔한 통념 → "아무도 말 안 해주는 것" + 1분 안에 첫 근거(연구자·연도) → 개념 하나를 비유 하나로 → "네 삶으로 치면" + 네 탓이 아니라고 안심 → 기억에 남는 한 줄 정리 → 작은 실천 하나 → 내 실천 결과(있으면, 짧게) → 다음 질문.
+- "사실은"은 책 내용과 신뢰할 수 있는 연구로만. 출처(책 쪽수, 논문 저자·연도)를 괄호로 남기고, 확실하지 않은 연구는 쓰지 마.
+- 말투는 친근한 반말 나레이션. 총 분량은 ${ST.len}분 (공백 빼고 약 ${Math.round(ST.len*60*4.5)}자).
 - 아래 JSON 형식 그대로만 답해줘.
-{"recap":"","empathy":"","question":"","belief":"","truth":"","why":"","action":"","close":"","scenes":["장면별 그림 묘사 6~10개"]}`;
+{"empathy":"","question":"","belief":"","truth":"","why":"","you":"","reframe":"","action":"","recap":"","close":"","scenes":["장면별 그림 묘사 6~10개"]}`;
 }
+// ===== 에피소드: 챕터 3~4개 → 10~15분 본편 (시청시간 엔진) =====
+// 매주 만드는 건 작은 챕터. 같은 시청자 문제로 묶이는 챕터 3~4개를 모아 긴 본편으로 다시 낸다.
+if(!ST.eps)ST.eps=[];
+let stEp='';
+const curEp=()=>ST.eps.find(e=>e.id===stEp);
+const findIdea=id=>ST.books.flatMap(b=>b.ideas).find(x=>x.id===id);
+const newEp=()=>({id:uid(),problem:'',title:'',chIds:[],hook:'',nobody:'',roadmap:'',valid:'',close:'',status:'idea',url:'',stats:null,doneAt:null,created:Date.now()});
+const EP_BEATS=[
+ ['hook','장면 (0~40초)','시청자 문제를 2인칭 장면으로. "알람이 울리고 딱 40초…" 실패가 반복되는 고리까지.'],
+ ['nobody','통념 → 아무도 말 안 해주는 것 (~1분)','"보통은 ~라고 하지. 근데 아무도 말 안 해주는 게 있어." + 첫 근거 하나.'],
+ ['roadmap','예고 (~1분 45초)','"오늘은 ○가지를 알려줄게." 시청자가 끝까지 볼 이유.'],
+ ['valid','네 탓이 아니야','원인이 어디서 왔는지 + 안심. 감정이 움직이는 구간.'],
+ ['close','마무리','한 줄 정리 + 다음 에피소드 질문.']];
+function epChapterText(c){const B=c.beats;return [B.truth,B.why,B.you,B.reframe].filter(Boolean).join('\n')}
+function epFull(e){
+  const ch=e.chIds.map(findIdea).filter(Boolean);
+  const fixes=ch.filter(c=>c.beats.action||c.practice.action).map((c,k)=>`${k+1}. ${c.practice.action||c.beats.action}`).join('\n');
+  const mine=ch.filter(c=>c.practice.result).map(c=>`- "${c.practice.action}" ${c.practice.days}일: ${c.practice.result}`).join('\n');
+  return [e.hook&&'[장면]\n'+e.hook,e.nobody&&'[아무도 말 안 해주는 것]\n'+e.nobody,e.roadmap&&'[예고]\n'+e.roadmap,
+    ...ch.map((c,k)=>`[${k+1}. ${c.title||c.topic}]\n`+epChapterText(c)),
+    e.valid&&'[네 탓이 아니야]\n'+e.valid,fixes&&'[이번 주에 해볼 것]\n'+fixes,mine&&'[내가 직접 해본 결과]\n'+mine,e.close&&'[마무리]\n'+e.close].filter(Boolean).join('\n\n');
+}
+function epTitles(e){const p=e.problem||'이 문제',n=e.chIds.length||3;
+  return [`${p}의 진짜 이유 (의지 문제가 아닙니다)`,`${p}에서 벗어난 사람들의 공통된 심리`,`뇌과학이 밝힌 ${p}의 비밀 ${n}가지`,`${p}, 아무도 말해주지 않는 ${n}가지`,`왜 우리는 ${p} 앞에서 매번 질까`]}
+function epView(e){
+  const all=ST.books.flatMap(b=>b.ideas.filter(x=>Object.values(x.beats||{}).some(Boolean)).map(x=>({...x,_book:b})));
+  const txt=epFull(e),sec=secOf(txt);
+  return `<div class="row" style="align-items:center;margin-bottom:10px"><button class="ghost" data-act="epBack" style="min-height:34px;padding:4px 10px">← 에피소드 목록</button><span class="hint">챕터 3~4개를 모아 10~15분 본편으로. 이미 쓴 대본을 다시 쓰는 거라 추가 작업은 장면·예고·연결 정도야.</span></div>
+  <div class="panel">
+   <label>이 에피소드가 해결하는 시청자 문제</label><input data-b="ep.problem" value="${esc(e.problem)}" placeholder="결정을 못 하는 나 / 매번 미루는 나 / 남 눈치를 너무 보는 나">
+   <label style="margin-top:10px">제목</label><div class="ilist">${epTitles(e).map(t=>`<button class="ic" data-act="epTitle" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <input data-b="ep.title" value="${esc(e.title)}" style="margin-top:8px">
+   <p style="margin:16px 0 6px"><b>넣을 챕터</b> <span class="hint">대본을 쓴 아이디어만 보여. 누른 순서대로 들어가</span></p>
+   ${all.length?`<div class="ilist">${all.map(c=>{const k=e.chIds.indexOf(c.id);return `<button class="ic${k>=0?' sel':''}" data-act="epToggle" data-id="${c.id}">${k>=0?`<span class="badge f">${k+1}</span> `:''}<b>${esc(c.title||c.topic||c.src.slice(0,30))}</b><div class="hint">${esc(c._book.title)} · ${secOf(epChapterText(c))}초</div></button>`}).join('')}</div>`:'<p class="hint">아직 대본을 쓴 아이디어가 없어. 책에서 아이디어 대본을 먼저 써.</p>'}
+   ${EP_BEATS.map(([k,l,ph])=>`<div class="beat"><label>${l}</label><textarea data-b="ep.${k}" placeholder="${esc(ph)}">${esc(e[k]||'')}</textarea></div>`).join('')}
+   <div class="row" style="margin-top:12px;align-items:center"><b>≈ ${mmss(sec)}</b><span class="hint">목표 10~15분 · 실천 목록과 내 실천 결과는 챕터에서 자동으로 들어가</span></div>
+   <details style="margin-top:8px"><summary class="hint">합쳐진 전체 대본 보기</summary><textarea style="min-height:260px;margin-top:6px;font-size:13px" readonly>${esc(txt)}</textarea></details>
+   <div class="row" style="margin-top:10px"><button class="ghost" data-act="epCopy">전체 대본 복사</button><button class="ghost" data-act="epPrompt">Claude한테 이어 붙이기 요청 복사</button></div>
+   <p style="margin:16px 0 6px"><b>발행</b></p>
+   <div class="steps">${STATUS.slice(2).map(([k,l])=>`<button data-act="epStatus" data-st="${k}" class="${e.status===k?'on':''}">${l}</button>`).join('')}</div>
+   <input data-b="ep.url" value="${esc(e.url)}" placeholder="업로드한 영상 링크">
+   <div class="row" style="margin-top:8px"><button class="ghost" data-act="epStats">조회수 확인</button><span class="hint" style="align-self:center">${e.stats?`조회수 ${fmtN(e.stats.views)} (${dstr(e.stats.at)} 기준)`:''}</span></div>
+  </div><p style="margin-top:12px"><button class="ghost" data-act="delEp" style="min-height:32px;font-size:13px">이 에피소드 삭제</button></p>`;
+}
+function epPrompt(e){return `아래는 내 유튜브 채널(뇌과학·심리, 상뻬풍 펜 스케치 애니메이션, 내 한국어 반말 나레이션)의 챕터 대본들이야. 이걸 "${e.problem}"이라는 시청자 문제를 다루는 10~15분짜리 영상 하나로 이어 붙여줘.
+
+규칙:
+- 0~40초 2인칭 장면 → 1분 안에 통념 뒤집기와 첫 근거 → 1분 45초쯤 "오늘은 ${e.chIds.length}가지" 예고 → 챕터마다 앞 챕터와 이어지는 연결 문장과 "네 삶으로 치면" → 중간에 열린 고리 하나("이건 잠시 뒤에 다시 얘기할게") → 원인이 어디서 왔는지와 "네 탓이 아니야" → 실천 목록 → 내가 직접 해본 결과 → 다음 질문으로 마무리.
+- 근거는 대본에 있는 출처만 쓰고, 새 연구를 지어내지 마.
+- 결과는 이어진 대본 전문과, 끝에 그림 장면 목록(15~25개)으로 줘.
+
+제목: ${e.title||'(미정)'}
+
+${epFull(e)}`}
+// 수익화까지 거리 (2027년 2월 1일부터 기준이 두 배)
+function yppCard(){
+  const my=ST.my||{},views=allIdeas().reduce((s,x)=>s+(x.stats?.views||0)*ST.len*60*.45,0)+ST.eps.reduce((s,e)=>s+(e.stats?.views||0)*12*60*.35,0);
+  const hrs=Math.round(views/3600),need=Date.now()>=new Date('2027-02-01').getTime()?8000:4000;
+  return `<div class="panel"><div class="hint">수익화까지</div><b>구독자 ${my.subs!=null?fmtN(my.subs):'?'} / 1,000</b><div class="hint">시청시간 약 ${fmtN(hrs)} / ${fmtN(need)}시간 (추정)${need===4000?' · 2027.2.1부터 8,000시간':''}</div><button class="ghost" data-act="ypp" style="min-height:30px;margin-top:6px;font-size:13px">내 채널 숫자 갱신</button></div>`;
+}
+async function yppFetch(btn){
+  const me=$('#me').value.trim();if(!me||!$('#key').value.trim()){btn.textContent='설정에서 내 채널·API 키를 넣어줘';return}
+  try{const j=await api('channels',{part:'statistics',...parseLine(me)});const st=j.items?.[0]?.statistics;if(!st){btn.textContent='채널을 못 찾았어';return}ST.my={subs:st.hiddenSubscriberCount?null:+st.subscriberCount,videos:+st.videoCount,at:Date.now()};stSave();vStudio()}catch(e){btn.textContent='오류: '+e.message}
+}
+
 // --- 이벤트 ---
 const vw=$('#view');
 vw.addEventListener('input',e=>{
   if(tab!=='studio')return;const el=e.target,i=curIdea(),b=curBook();
-  if(el.dataset.b){const [root,...path]=el.dataset.b.split('.');let o=root==='book'?b:i;if(!o)return;for(const k of path.slice(0,-1))o=o[k];const k=path[path.length-1];o[k]=el.tagName==='SELECT'&&/days/.test(k)?+el.value:el.value;
+  if(el.dataset.b){const [root,...path]=el.dataset.b.split('.');let o=root==='book'?b:root==='ep'?curEp():i;if(!o)return;for(const k of path.slice(0,-1))o=o[k];const k=path[path.length-1];o[k]=el.tagName==='SELECT'&&/days/.test(k)?+el.value:el.value;
     if(el.dataset.b==='idea.thumb'&&$('#tptxt'))$('#tptxt').textContent=el.value||'썸네일 문구';
     if(el.dataset.b==='idea.title'&&$('#tlen'))$('#tlen').textContent=el.value.length+'자 · 15~30자 권장';
     if(el.dataset.b==='idea.practice.days'){i.practice.log=[];vStudio()}
     stSave()}
-  if(el.dataset.beat&&i){i.beats[el.dataset.beat]=el.value;const sp=document.querySelector(`[data-sec="${el.dataset.beat}"]`);const r=BEATS.find(x=>x[0]===el.dataset.beat)[2];if(sp)sp.textContent=secOf(el.value)+'초 / 목표 '+Math.round(ST.len*60*r)+'초';let tot=0;BEATS.forEach(([k])=>tot+=secOf(i.beats[k]));$('#tot').textContent='≈ '+mmss(tot);stSave()}
+  if(el.dataset.beat&&i){i.beats[el.dataset.beat]=el.value;const sp=document.querySelector(`[data-sec="${el.dataset.beat}"]`);const r=BEATS.find(x=>x[0]===el.dataset.beat)[2];if(sp)sp.textContent=secOf(el.value)+'초 / 목표 '+Math.round(ST.len*60*r)+'초';let tot=0;BEATS.forEach(([k])=>tot+=secOf(i.beats[k]));$('#tot').textContent='≈ '+mmss(tot);if($('#chk'))$('#chk').innerHTML=stChecks(i);stSave()}
   if(el.dataset.set){ST[el.dataset.set]=+el.value;stSave();vStudio()}
 });
+vw.addEventListener('change',e=>{if(tab==='studio'&&e.target.dataset.b==='ep.problem')vStudio()});
 vw.addEventListener('click',e=>{
   if(tab!=='studio')return;const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;let b=curBook(),i=curIdea();
-  if(a==='newBook'){const nb={id:uid(),title:'',author:'',en:'',hl:'',ideas:[],created:Date.now()};ST.books.unshift(nb);stBook=nb.id;stIdea=''}
-  else if(a==='selBook'){stBook=el.dataset.b;stIdea=''}
-  else if(a==='sample'){const sb=sampleBook();ST.books.push(sb);stBook=sb.id;stIdea=sb.ideas[0].id}
+  if(a==='newEp'){const e=newEp();ST.eps.unshift(e);stEp=e.id}
+  else if(a==='selEp'){stEp=el.dataset.id}
+  else if(a==='epBack'){stEp=''}
+  else if(a==='epTitle'){curEp().title=el.dataset.t}
+  else if(a==='epToggle'){const e=curEp(),k=e.chIds.indexOf(el.dataset.id);if(k>=0)e.chIds.splice(k,1);else e.chIds.push(el.dataset.id)}
+  else if(a==='epCopy'){copyText(epFull(curEp()),el,'복사됨');return}
+  else if(a==='epPrompt'){copyText(epPrompt(curEp()),el,'복사됨 · Claude에 붙여넣어');return}
+  else if(a==='epStatus'){const e=curEp();e.status=el.dataset.st;if(e.status==='done'&&!e.doneAt)e.doneAt=Date.now()}
+  else if(a==='epStats'){const e=curEp(),id=(e.url.match(/(?:v=|youtu\.be\/)([\w-]{11})/)||[])[1];if(!id){el.textContent='링크를 확인해줘';return}
+    api('videos',{part:'statistics',id}).then(j=>{const st=j.items?.[0]?.statistics;if(!st){el.textContent='영상을 못 찾았어';return}e.stats={views:+st.viewCount||0,at:Date.now()};e.status='done';if(!e.doneAt)e.doneAt=Date.now();stSave();vStudio()}).catch(err=>el.textContent='오류: '+err.message);return}
+  else if(a==='delEp'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='한 번 더 누르면 삭제돼';return}ST.eps=ST.eps.filter(x=>x.id!==stEp);stEp=''}
+  else if(a==='ypp'){yppFetch(el);return}
+  else if(a==='newBook'){stEp='';const nb={id:uid(),title:'',author:'',en:'',hl:'',ideas:[],created:Date.now()};ST.books.unshift(nb);stBook=nb.id;stIdea=''}
+  else if(a==='selBook'){stBook=el.dataset.b;stIdea='';stEp=''}
+  else if(a==='sample'){const sb=sampleBook();ST.books.push(sb);stBook=sb.id;stIdea=sb.ideas[0].id;stEp=''}
   else if(a==='delBook'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='한 번 더 누르면 삭제돼';return}ST.books=ST.books.filter(x=>x.id!==b.id);stBook=ST.books[0]?.id||'';stIdea=''}
   else if(a==='split'){const have=new Set(b.ideas.map(x=>x.src));(b.hl||'').split('\n').map(x=>x.trim()).filter(x=>x.length>=4&&!have.has(x)).forEach(x=>b.ideas.push(newIdea(x)))}
   else if(a==='selIdea'){stIdea=el.dataset.id}
-  else if(a==='open'){stBook=el.dataset.b;stIdea=el.dataset.id}
+  else if(a==='open'){stBook=el.dataset.b;stIdea=el.dataset.id;stEp=''}
   else if(a==='back'){stIdea=''}
   else if(a==='step'){i.step=+el.dataset.s;window.scrollTo?.(0,$('#view').offsetTop-80)}
   else if(a==='check'){stCheck(i);return}
   else if(a==='pickTitle'){i.title=el.dataset.t}
   else if(a==='refPrompt'){copyText(`아래 유튜브 영상들의 구조를 뜯어줘. 초 단위로 어떤 장면에서 무엇을 말했는지(후킹 → 전개 → 근거 → 마무리), 화면 구성, 내가 ${ST.len}분 영상으로 따라 쓸 수 있는 틀로 정리해줘. 자막은 아래에 붙일게.\n\n`+i.demand.refs.map(v=>`${v.title} | https://youtu.be/${v.id}`).join('\n'),el,'복사됨 · Claude에 붙여넣고, 각 영상 "스크립트 표시" 자막도 같이 붙여줘');return}
   else if(a==='scriptPrompt'){copyText(stScriptPrompt(b,i),el,'복사됨 · Claude에 붙여넣어');return}
+  else if(a==='scenePrompt'){copyText(i.scenes.map((x,k)=>`${k+1}. ${SCENE_STYLE} ${x}`).join('\n\n'),el,'복사됨 · 힉스필드에 한 장면씩 넣어');return}
+  else if(a==='copyShort'){copyText($('#shortTxt').value,el,'복사됨');return}
   else if(a==='importScript'){try{const raw=$('#simp').value;const j=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));BEATS.forEach(([k])=>{if(j[k])i.beats[k]=String(j[k])});if(Array.isArray(j.scenes))i.scenes=j.scenes.map(String)}catch(err){$('#simsg').textContent='형식을 못 읽었어. { 로 시작해서 } 로 끝나는 부분을 통째로 붙여줘.';return}}
   else if(a==='usePrev'){const p=allIdeas().find(x=>x.id===el.dataset.id);const ac=p.practice.action;i.beats.recap=`지난 영상에서 "${ac}"${josa(ac,'을를').slice(ac.length)} ${p.practice.days}일 해봤어. ${p.practice.result}`}
   else if(a==='setStatus'){i.status=el.dataset.st;if(i.status==='done'&&!i.doneAt)i.doneAt=Date.now()}
@@ -1056,7 +1172,7 @@ vw.addEventListener('click',e=>{
   stSave();vStudio();
 });
 // 다른 기기에서 동기화로 받아오면 스튜디오도 갱신
-function stReload(){Object.assign(ST,{books:[],cad:7,len:3},store.get('of_studio',{}));if(!ST.books.some(b=>b.id===stBook)){stBook=ST.books[0]?.id||'';stIdea=''}if(tab==='studio')vStudio()}
+function stReload(){Object.assign(ST,{books:[],eps:[],cad:7,len:3},store.get('of_studio',{}));if(!ST.eps)ST.eps=[];if(stEp&&!curEp())stEp='';if(!ST.books.some(b=>b.id===stBook)){stBook=ST.books[0]?.id||'';stIdea=''}if(tab==='studio')vStudio()}
 
 // ===== 기기 동기화 (비공개 Gist) =====
 const GH='https://api.github.com',SYNC_KEYS=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('of_')&&!['of_key','of_ghtok','of_gist','of_syncAt'].includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
