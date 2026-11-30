@@ -60,6 +60,15 @@ body:not(.trOn) .ko{display:none}
     <p class="sub">채널 영상을 전부 가져와서 구독자·채널 평균 대비 잘 터진 영상만 골라내고, 제목 패턴을 비교해줘.</p>
 </header>
 
+<section class="band" style="padding-bottom:0">
+  <details class="panel" id="syncBox"><summary><b>기기 동기화</b> <span id="syncState" class="hint">꺼짐 · 맥·아이폰·아이패드에서 같은 결과를 보려면 켜줘</span></summary>
+    <p class="hint">네 깃허브에 비공개 Gist 하나를 만들어서 채널 목록·키워드·가져온 영상·메모를 자동으로 주고받아. 기기마다 아래 토큰을 한 번씩만 넣으면 돼. YouTube API 키는 안전을 위해 동기화하지 않아.</p>
+    <ol class="hint" style="margin:0 0 10px;padding-left:18px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=outlier-finder-sync" target="_blank" rel="noopener">여기서 토큰 만들기</a> → 아래로 내려서 <b>Generate token</b> → <b>ghp_</b>로 시작하는 값 복사 (gist 권한만 체크돼 있으면 돼)</li><li>아래 칸에 붙여넣고 연결</li></ol>
+    <div class="row"><div style="flex:3 1 260px"><label for="ghtok">GitHub 토큰 (gist 권한)</label><input id="ghtok" type="password" placeholder="ghp_..."></div>
+    <div style="flex:0 0 auto"><button id="syncOn">연결</button></div><div style="flex:0 0 auto"><button id="syncPull" class="ghost">지금 불러오기</button></div><div style="flex:0 0 auto"><button id="syncPush" class="ghost">지금 올리기</button></div></div>
+  </details>
+</section>
+
 <section class="band">
   <div class="grid2">
     <div class="panel">
@@ -789,9 +798,47 @@ function csv(rows){
   return '﻿'+[h.join(','),...rows.map(v=>{const n=notes[v.id]||{};return[v.chTitle,v.subs,v.title,v.views,v.xMed.toFixed(2),v.xSub.toFixed(2),v.likes,v.comments,v.sec,v.date.slice(0,10),'https://youtu.be/'+v.id,v.thumb,n.thumb,n.hook,n.struct,n.why].map(q).join(',')})].join('\n');
 }
 function dl(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+// ===== 기기 동기화 (비공개 Gist) =====
+const GH='https://api.github.com',SYNC_KEYS=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('of_')&&!['of_key','of_tr','of_ghtok','of_gist','of_syncAt'].includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
+const tok=()=>{try{return localStorage.getItem('of_ghtok')||''}catch(e){return''}};
+const gh=async(path,opt={})=>{const r=await fetch(GH+path,{...opt,headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw new Error(r.status===401?'토큰이 틀렸거나 만료됐어':'GitHub '+r.status);return r.json()};
+const syncMsg=m=>{$('#syncState').textContent=m};
+let syncTimer=null,syncing=false,applying=false;
+async function findGist(){let id=store.get('of_gist','');if(id)return id;const list=await gh('/gists?per_page=100');const g=list.find(x=>x.description==='outlier-finder-sync');if(g){store.set('of_gist',g.id);return g.id}return ''}
+async function syncPush(){
+  if(!tok()||syncing)return;syncing=true;
+  try{const at=Date.now();const payload=JSON.stringify({v:1,at,settings:SYNC_KEYS(),data:{channels:DATA.channels,videos:DATA.videos.map(v=>({...v,desc:(v.desc||'').slice(0,150)}))}});
+    const files={'outlier-finder.json':{content:payload}};let id=await findGist();
+    if(id)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})});
+    else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'outlier-finder-sync',public:false,files})});store.set('of_gist',g.id)}
+    store.set('of_syncAt',at);syncMsg('켜짐 · 올림 '+fmtAt(at));
+  }catch(e){syncMsg('올리기 실패: '+e.message)}finally{syncing=false}
+}
+async function syncPull(force){
+  if(!tok())return false;
+  try{const id=await findGist();if(!id){syncMsg('켜짐 · 아직 올린 데이터가 없어');return false}
+    const g=await gh('/gists/'+id);const f=g.files['outlier-finder.json'];if(!f)return false;
+    const txt=f.truncated?await (await fetch(f.raw_url)).text():f.content;const d=JSON.parse(txt);
+    if(!force&&d.at<=store.get('of_syncAt',0)){syncMsg('켜짐 · 최신 상태 ('+fmtAt(d.at)+' 기준)');return false}
+    applying=true;
+    for(const [k,v] of Object.entries(d.settings||{})){try{localStorage.setItem(k,v)}catch(e){}const el=document.getElementById(k.slice(3));if(el&&'value' in el){try{el.value=JSON.parse(v)}catch(e){}}}
+    Object.assign(notes,store.get('of_notes',{}));
+    if(d.data?.videos?.length){DATA={channels:d.data.channels,videos:d.data.videos};saveData();$('#re').disabled=false;compute();$('#lastAt').textContent='다른 기기에서 가져온 데이터 ('+fmtAt(d.at)+')'}
+    store.set('of_syncAt',d.at);applying=false;syncMsg('켜짐 · 받아옴 '+fmtAt(d.at));return true;
+  }catch(e){applying=false;syncMsg('불러오기 실패: '+e.message);return false}
+}
+// 설정·메모가 바뀌면 몇 초 뒤 자동으로 올림
+const _set=store.set;store.set=(k,v)=>{_set(k,v);if(!applying&&tok()&&!['of_gist','of_syncAt','of_tr','of_ghtok'].includes(k)){clearTimeout(syncTimer);syncTimer=setTimeout(syncPush,4000)}};
+const _save=saveData;saveData=async()=>{await _save();if(!applying&&tok()){clearTimeout(syncTimer);syncTimer=setTimeout(syncPush,1500)}};
+$('#ghtok').value=tok();
+$('#syncOn').addEventListener('click',async()=>{const t=$('#ghtok').value.trim();if(!t){syncMsg('토큰을 넣어줘');return}try{localStorage.setItem('of_ghtok',t)}catch(e){}syncMsg('연결 중...');
+  const pulled=await syncPull(true);if(!pulled&&DATA.videos.length)await syncPush();if(!pulled&&!DATA.videos.length)syncMsg('켜짐 · 아직 올린 데이터가 없어')});
+$('#syncPull').addEventListener('click',()=>syncPull(true));
+$('#syncPush').addEventListener('click',syncPush);
 // 열 때 저장된 데이터 불러오기
 (async()=>{const d=await loadData();if(d&&d.videos?.length){DATA={channels:d.channels,videos:d.videos};$('#re').disabled=false;compute();
-  $('#lastAt').textContent='마지막으로 가져온 시각: '+fmtAt(d.at)+' · 저장된 데이터로 보는 중. 최신 조회수가 필요할 때만 새로 가져오기 눌러.'}})();
+  $('#lastAt').textContent='마지막으로 가져온 시각: '+fmtAt(d.at)+' · 저장된 데이터로 보는 중. 최신 조회수가 필요할 때만 새로 가져오기 눌러.'}
+  if(tok()){syncMsg('켜짐 · 확인 중...');await syncPull(false)}})();
 }
 </script>
 </body>
