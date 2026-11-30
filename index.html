@@ -77,7 +77,10 @@ body:not(.trOn) .ko{display:none}
     <div class="panel">
       <div class="row">
         <div><label for="maxv">채널당 최대 영상 수</label><input id="maxv" type="number" value="200" min="50" max="2000" step="50"></div>
-        <div><label for="fmt">형식</label><select id="fmt"><option value="long" selected>롱폼만 (3분 초과)</option><option value="all">전체</option><option value="short">쇼츠만 (3분 이하)</option></select></div>
+        <div style="flex:2 1 300px"><label>영상 길이 (분)</label>
+          <div class="row" style="gap:6px;align-items:center"><input id="dmin" type="number" min="0" step="0.5" value="2" style="width:80px">~<input id="dmax" type="number" min="0" step="0.5" value="5" style="width:80px"><span class="hint">0 = 제한 없음</span></div>
+          <div class="row" style="gap:4px;margin-top:6px"><button type="button" class="ghost dp" data-r="1,3" style="min-height:30px;padding:3px 9px;font-size:13px">1~3분</button><button type="button" class="ghost dp" data-r="2,3" style="min-height:30px;padding:3px 9px;font-size:13px">2~3분</button><button type="button" class="ghost dp" data-r="4,5" style="min-height:30px;padding:3px 9px;font-size:13px">4~5분</button><button type="button" class="ghost dp" data-r="2,5" style="min-height:30px;padding:3px 9px;font-size:13px">2~5분</button><button type="button" class="ghost dp" data-r="5,10" style="min-height:30px;padding:3px 9px;font-size:13px">5~10분</button><button type="button" class="ghost dp" data-r="10,0" style="min-height:30px;padding:3px 9px;font-size:13px">10분+</button><button type="button" class="ghost dp" data-r="0,0" style="min-height:30px;padding:3px 9px;font-size:13px">전체</button></div></div>
+        <div><label for="noshorts">세로 쇼츠</label><select id="noshorts"><option value="1" selected>빼기 (가로 영상만)</option><option value="0">포함</option></select></div>
       </div>
       <div class="row" style="margin-top:10px">
         <div><label for="period">기간</label><select id="period"><option value="0">전체</option><option value="90">최근 3개월</option><option value="365">최근 1년</option><option value="730">최근 2년</option></select></div>
@@ -123,7 +126,7 @@ body:not(.trOn) .ko{display:none}
 <section class="band">
   <div class="panel">
     <div class="row" style="justify-content:space-between;align-items:center"><b>비슷한 주제 새 채널 발굴</b><button id="dauto">알잘딱 추천 10개</button></div>
-    <p class="hint" style="margin:4px 0 10px">네가 등록 안 한 채널 중에 주제가 비슷하고 최근 롱폼이 잘 터진 곳을 찾아줘. 이미 등록한 채널은 빼고, 채널당 1개만 보여줘. 등록 채널 아웃라이어에 자주 나온 단어도 검색에 섞어서 비슷한 채널을 찾아. "알잘딱 추천"은 검색어 없이 여러 주제를 알아서 돌려서 10개만 골라줘 (할당량 약 700, 하루 10번 정도 가능). 검색어를 직접 넣어도 돼.</p>
+    <p class="hint" style="margin:4px 0 10px">네가 등록 안 한 채널 중에 주제가 비슷하고 최근 영상이 잘 터진 곳을 찾아줘 (위에서 고른 영상 길이 기준). 이미 등록한 채널은 빼고, 채널당 1개만 보여줘. 등록 채널 아웃라이어에 자주 나온 단어도 검색에 섞어서 비슷한 채널을 찾아. "알잘딱 추천"은 검색어 없이 여러 주제를 알아서 돌려서 10개만 골라줘 (할당량 약 700, 하루 10번 정도 가능). 검색어를 직접 넣어도 돼.</p>
     <div class="row">
       <div style="flex:2 1 260px"><label for="dq">검색어</label><input id="dq" value="뇌과학 습관"></div>
       <div><label for="dp">기간</label><select id="dp"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 3개월</option></select></div>
@@ -171,7 +174,7 @@ const fmtN=n=>n>=1e8?(n/1e8).toFixed(1)+'억':n>=1e4?(n/1e4).toFixed(1)+'만':n>
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const log=m=>{$('#log').textContent+=m+'\n';$('#log').scrollTop=1e9};
 
-['bsort','bper','blang','key','me','fav','chs','maxv','fmt','period','minage','topn','subf','inc','exc','save'].forEach(id=>{const el=$('#'+id);const v=store.get('of_'+id,null);if(v!=null)el.value=v;el.addEventListener('change',()=>store.set('of_'+id,el.value))});
+['bsort','bper','blang','key','me','fav','chs','maxv','dmin','dmax','noshorts','period','minage','topn','subf','inc','exc','save'].forEach(id=>{const el=$('#'+id);const v=store.get('of_'+id,null);if(v!=null)el.value=v;el.addEventListener('change',()=>store.set('of_'+id,el.value))});
 
 // ===== 영어 제목 번역 (크롬 내장 번역기, 무료·기기 안에서 처리) =====
 const tt=t=>`<span data-tr="${esc(t)}">${esc(t)}</span>`;
@@ -208,6 +211,14 @@ $('#trBtn').addEventListener('click',()=>{
 (async()=>{try{if(store.get('of_trOn',false)&&'Translator' in self&&await Translator.availability({sourceLanguage:'en',targetLanguage:'ko'})==='available')trEnable()}catch(e){}})();
 function alertBox(m){$('#log').textContent+=m+'\n'}
 let DATA={channels:[],videos:[]};
+// ===== 영상 길이 필터 =====
+const durRange=()=>[(+$('#dmin').value||0)*60,(+$('#dmax').value||0)*60];
+const durOk=v=>{const [a,b]=durRange();if(v.sec<a||(b&&v.sec>b))return false;if($('#noshorts').value==='1'&&(v.vertical||/#shorts?\b/i.test(v.title)))return false;return true};
+// 유튜브 검색의 길이 구간: short <4분, medium 4~20분, long >20분
+const durSearch=()=>{const [a,b]=durRange(),B=b||1e9,o=[];if(a<240)o.push('short');if(a<1200&&B>240)o.push('medium');if(B>1200)o.push('long');return o.length?o:['any']};
+document.querySelectorAll('.dp').forEach(b=>b.addEventListener('click',()=>{const [x,y]=b.dataset.r.split(',');$('#dmin').value=x;$('#dmax').value=y;store.set('of_dmin',x);store.set('of_dmax',y);if(DATA.videos.length)compute()}));
+['dmin','dmax','noshorts'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(DATA.videos.length)compute()}));
+const vert=it=>it.player&&+it.player.embedHeight>+it.player.embedWidth;
 // ===== 가져온 데이터 저장 (다음에 열어도 그대로) =====
 const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('outlier-finder',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
 async function saveData(){try{const db=await idb();const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put({channels:DATA.channels,videos:DATA.videos,at:Date.now()},'data');}catch(e){}}
@@ -242,11 +253,11 @@ async function fetchFav(pl){
   let ids=[],tok='';
   do{const p=await api('playlistItems',{part:'contentDetails',playlistId:pl,maxResults:50,...(tok?{pageToken:tok}:{})});ids.push(...p.items.map(i=>i.contentDetails.videoId));tok=p.nextPageToken}while(tok&&ids.length<500);
   for(let i=0;i<ids.length;i+=50){
-    const v=await api('videos',{part:'snippet,statistics,contentDetails',id:ids.slice(i,i+50).join(',')});
+    const v=await api('videos',{part:'snippet,statistics,contentDetails,player',maxWidth:360,id:ids.slice(i,i+50).join(',')});
     const chIds=[...new Set(v.items.map(x=>x.snippet.channelId))];
     const c=await api('channels',{part:'statistics',id:chIds.join(',')});const subs={};c.items.forEach(x=>subs[x.id]=x.statistics.hiddenSubscriberCount?0:+x.statistics.subscriberCount);
     for(const it of v.items){const t=it.snippet.thumbnails||{};
-      DATA.videos.push({id:it.id,ch:it.snippet.channelId,chTitle:it.snippet.channelTitle,subs:subs[it.snippet.channelId]||0,title:it.snippet.title,desc:(it.snippet.description||'').slice(0,300),tags:it.snippet.tags||[],date:it.snippet.publishedAt,views:+it.statistics.viewCount||0,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||'',fav:true});}
+      DATA.videos.push({id:it.id,ch:it.snippet.channelId,chTitle:it.snippet.channelTitle,subs:subs[it.snippet.channelId]||0,title:it.snippet.title,desc:(it.snippet.description||'').slice(0,300),tags:it.snippet.tags||[],date:it.snippet.publishedAt,views:+it.statistics.viewCount||0,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),vertical:vert(it),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||'',fav:true});}
   }
   log('좋은 영상 재생목록 '+ids.length+'개 반영');
 }
@@ -261,10 +272,10 @@ async function fetchChannel(q,max){
   do{const p=await api('playlistItems',{part:'contentDetails',playlistId:info.uploads,maxResults:50,...(tok?{pageToken:tok}:{})});ids.push(...p.items.map(i=>i.contentDetails.videoId));tok=p.nextPageToken}while(tok&&ids.length<max);
   ids=ids.slice(0,max);
   for(let i=0;i<ids.length;i+=50){
-    const v=await api('videos',{part:'snippet,statistics,contentDetails',id:ids.slice(i,i+50).join(',')});
+    const v=await api('videos',{part:'snippet,statistics,contentDetails,player',maxWidth:360,id:ids.slice(i,i+50).join(',')});
     for(const it of v.items){
       const t=it.snippet.thumbnails||{};
-      DATA.videos.push({id:it.id,ch:info.id,chTitle:info.title,subs:info.subs,title:it.snippet.title,desc:(it.snippet.description||'').slice(0,300),tags:it.snippet.tags||[],date:it.snippet.publishedAt,views:+it.statistics.viewCount||0,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||''});
+      DATA.videos.push({id:it.id,ch:info.id,chTitle:info.title,subs:info.subs,title:it.snippet.title,desc:(it.snippet.description||'').slice(0,300),tags:it.snippet.tags||[],date:it.snippet.publishedAt,views:+it.statistics.viewCount||0,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),vertical:vert(it),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||''});
     }
   }
   DATA.channels.push(info);
@@ -297,14 +308,14 @@ $('#re').addEventListener('click',compute);
 const kw=id=>$('#'+id).value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
 const isTopic=v=>{const inc=kw('inc'),exc=kw('exc'),sv=kw('save');const t=(v.title+' '+(v.tags||[]).join(' ')).toLowerCase();if(exc.some(k=>t.includes(k)))return sv.some(k=>t.includes(k));return !inc.length||inc.some(k=>t.includes(k))};
 function compute(){
-  const fmt=$('#fmt').value,period=+$('#period').value,minage=+$('#minage').value,topn=+$('#topn').value===0?1e9:(+$('#topn').value||5),subf=$('#subf').value==='1',now=Date.now();
+  const period=+$('#period').value,minage=+$('#minage').value,topn=+$('#topn').value===0?1e9:(+$('#topn').value||5),subf=$('#subf').value==='1',now=Date.now();
   const seenV=new Set(),favIds=new Set(DATA.videos.filter(v=>v.fav).map(v=>v.id));
   const pool=DATA.videos.filter(v=>{
     if(seenV.has(v.id))return false;seenV.add(v.id);
     const age=(now-new Date(v.date))/864e5;v.age=Math.floor(age);v.fav=v.fav||favIds.has(v.id);
     if(v.fav)return true;
     if(age<minage)return false;if(period&&age>period)return false;
-    if(fmt==='long'&&v.sec<=180)return false;if(fmt==='short'&&v.sec>180)return false;return true});
+    return durOk(v)});
   const byCh={};pool.forEach(v=>{if(!v.fav||DATA.channels.some(c=>c.id===v.ch))(byCh[v.ch]=byCh[v.ch]||[]).push(v.views)});
   const med={};for(const k in byCh)med[k]=median(byCh[k]);
   pool.forEach(v=>{v.xMed=med[v.ch]?v.views/med[v.ch]:0;v.xSub=v.subs?v.views/v.subs:0;v.out=false;v.rank=0});
@@ -315,7 +326,7 @@ function compute(){
   for(const k in tByCh)tByCh[k].sort((a,b)=>b.views-a.views).slice(0,topn).forEach((v,i)=>{v.rank=i+1;v.out=!subf||!v.subs||v.views>=v.subs});
   topic.forEach(v=>{if(v.fav)v.out=true});
   // 새로 뜨는 영상: 올라온 지 riseDays 이내인데 벌써 채널 평소 조회수의 riseTh배
-  DATA.rising=DATA.videos.filter(v=>{const age=(now-new Date(v.date))/864e5;if(age>riseDays||age<0.5||!med[v.ch])return false;if(fmt==='long'&&v.sec<=180)return false;if(fmt==='short'&&v.sec>180)return false;return isTopic(v)})
+  DATA.rising=DATA.videos.filter(v=>{const age=(now-new Date(v.date))/864e5;if(age>riseDays||age<0.5||!med[v.ch])return false;if(!durOk(v))return false;return isTopic(v)})
     .map(v=>{const age=(now-new Date(v.date))/864e5;return{...v,age:Math.max(1,Math.floor(age)),xMed:v.views/med[v.ch],xSub:v.subs?v.views/v.subs:0,perDay:v.views/Math.max(age,1)}})
     .filter(v=>v.xMed>=riseTh).sort((a,b)=>b.xMed/b.age-a.xMed/a.age);
   DATA.dropped=pool.length-topic.length;
@@ -373,24 +384,24 @@ function vRise(){
 }
 // 새 영상 탐색 (검색)
 let DISC=[];
-async function searchVideos(q,days,lang,durs=['medium']){
+async function searchVideos(q,days,lang,durs){durs=durSearch();
   let items=[];
   for(const d of durs){
-  const sp={part:'snippet',type:'video',order:'viewCount',maxResults:50,q,videoDuration:d,publishedAfter:new Date(Date.now()-days*864e5).toISOString()};
+  const sp={part:'snippet',type:'video',order:'viewCount',maxResults:50,q,...(d!=='any'?{videoDuration:d}:{}),publishedAfter:new Date(Date.now()-days*864e5).toISOString()};
   if(lang){sp.relevanceLanguage=lang;sp.regionCode=lang==='ko'?'KR':'US'}
   const s=await api('search',sp);items.push(...s.items);
   }
   const known=new Set(DATA.channels.map(c=>c.id));
   const ids=[...new Set(items.filter(i=>!known.has(i.snippet?.channelId)).map(i=>i.id.videoId).filter(Boolean))].slice(0,50);
   if(!ids.length)return[];
-  const v=await api('videos',{part:'snippet,statistics,contentDetails',id:ids.join(',')});
+  const v=await api('videos',{part:'snippet,statistics,contentDetails,player',maxWidth:360,id:ids.join(',')});
   const chIds=[...new Set(v.items.map(i=>i.snippet.channelId))];
   const c=await api('channels',{part:'statistics',id:chIds.join(',')});
   const subs={};c.items.forEach(x=>subs[x.id]=x.statistics.hiddenSubscriberCount?0:+x.statistics.subscriberCount);
   const now=Date.now();
   return v.items.map(it=>{const t=it.snippet.thumbnails||{};const age=Math.max(1,(now-new Date(it.snippet.publishedAt))/864e5);const sb=subs[it.snippet.channelId]||0;const views=+it.statistics.viewCount||0;
-    return{id:it.id,ch:it.snippet.channelId,chTitle:it.snippet.channelTitle,subs:sb,title:it.snippet.title,tags:it.snippet.tags||[],date:it.snippet.publishedAt,views,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||'',age:Math.floor(age),perDay:views/age,xSub:sb?views/sb:0,xMed:0,q}})
-    .filter(x=>x.sec>180&&!known.has(x.ch));
+    return{id:it.id,ch:it.snippet.channelId,chTitle:it.snippet.channelTitle,subs:sb,title:it.snippet.title,tags:it.snippet.tags||[],date:it.snippet.publishedAt,views,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),vertical:vert(it),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||'',age:Math.floor(age),perDay:views/age,xSub:sb?views/sb:0,xMed:0,q}})
+    .filter(x=>durOk(x)&&!known.has(x.ch));
 }
 $('#dgo').addEventListener('click',async()=>{
   if(!$('#key').value.trim()){$('#dlog').textContent='API 키를 먼저 넣어줘.';return}
