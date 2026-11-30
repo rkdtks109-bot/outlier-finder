@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>아웃라이어 분석기</title>
+<title>책 → 영상 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--bg:#f4f4f2;--card:#fff;--ink:#111;--mute:#777;--line:#ddd;--hi:#111}
@@ -52,12 +52,24 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .ko{display:block;font-size:.9em;font-weight:500;color:#555;margin-top:2px}.ko::before{content:'↳ '}
 body:not(.trOn) .ko{display:none}
 .empty{padding:40px;text-align:center;color:var(--mute)}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.dash .panel{padding:14px}.dash b{display:block;font-size:17px;margin:2px 0}
+@media(max-width:800px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.studio{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}@media(max-width:800px){.studio{grid-template-columns:1fr}}
+.bk{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px;font-weight:400}.bk.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}.bk .hint{display:block}
+.ilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.ic{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:0;padding:10px 12px}.ic:hover{border-color:var(--ink)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.steps button{background:#fff;color:var(--ink);min-height:36px;padding:6px 12px;font-size:14px}.steps button.on{background:var(--ink);color:#fff}
+.beat{margin-top:12px}.beat textarea{min-height:64px}
+.thumbprev{position:relative;aspect-ratio:16/9;max-width:420px;margin-top:10px;background:#fbfaf6;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tp-fig{position:absolute;right:10%;bottom:-8%;width:30%;aspect-ratio:3/5;border:3px solid #222;border-radius:50% 50% 40% 40%}
+.tp-txt{position:absolute;left:6%;top:12%;width:58%;font:700 clamp(28px,7vw,54px)/1.05 Gaegu,'Nanum Pen Script',sans-serif;color:#111;word-break:keep-all}
+.log{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.log button{min-width:56px;min-height:52px;padding:4px;background:#fff;color:var(--ink);font-size:13px;line-height:1.2}.log button.on{background:var(--ink);color:#fff}.log button.fut{opacity:.4}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap">
 </head>
 <body>
 <header>
-  <h1>아웃라이어 분석기</h1>
-    <p class="sub">채널 영상을 전부 가져와서 구독자·채널 평균 대비 잘 터진 영상만 골라내고, 제목 패턴을 비교해줘.</p>
+  <h1>책 → 영상 스튜디오</h1>
+    <p class="sub">책을 읽고, 작은 실천을 하고, 그걸 영상으로 만든다. 나머지 탭은 기획을 돕는 리서치 도구야.</p>
 </header>
 
 <section class="band" id="out">
@@ -124,7 +136,8 @@ body:not(.trOn) .ko{display:none}
     <p id="qstate" class="hint" style="margin:8px 0 0"></p>
   </div>
   <div class="tabs" id="mainTabs">
-    <button data-t="out" class="on">아웃라이어</button>
+    <button data-t="studio" class="on">기획 스튜디오</button>
+    <button data-t="out">아웃라이어</button>
     <button data-t="rise">새로 뜨는 영상</button>
     <button data-t="book">책으로 찾기</button>
     <button data-t="disc">새 채널 발굴</button>
@@ -237,7 +250,7 @@ async function saveData(){try{const db=await idb();const tx=db.transaction('kv',
 async function loadData(){try{const db=await idb();return await new Promise(res=>{const r=db.transaction('kv').objectStore('kv').get('data');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})}catch(e){return null}}
 const fmtAt=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
 document.querySelectorAll('.tn').forEach(b=>b.addEventListener('click',()=>{$('#topn').value=b.dataset.n;store.set('of_topn',b.dataset.n);if(DATA.videos.length)compute()}));
-$('#topn').addEventListener('change',()=>{if(DATA.videos.length)compute()});let tab='out';let riseDays=30,riseTh=1;
+$('#topn').addEventListener('change',()=>{if(DATA.videos.length)compute()});let tab='studio';let riseDays=30,riseTh=1;
 const notes=store.get('of_notes',{});
 
 async function api(path,params){
@@ -384,7 +397,8 @@ function setTab(t){tab=t;document.querySelectorAll('#mainTabs button').forEach(x
 function render(){
   const pane={book:'#paneBook',disc:'#paneDisc'}[tab];
   document.querySelectorAll('.pane').forEach(p=>p.hidden=true);
-  $('#stats').hidden=!!pane;qstate();
+  $('#stats').hidden=!!pane||tab==='studio';$('#quick').hidden=tab==='studio';qstate();
+  if(tab==='studio'){vStudio();return}
   if(pane){$('#view').innerHTML='';$(pane).hidden=false;return}
   if(!DATA.pool){$('#view').innerHTML='<div class="empty">위 <b>설정</b>에서 API 키랑 채널을 넣고 <b>유튜브에서 최신 데이터 받기</b>를 눌러줘.</div>';$('#stats').innerHTML='';return}
   stats();({out:vOut,rise:vRise,rep:vRep,ch:vCh,exp:vExp})[tab]();
@@ -418,14 +432,14 @@ function vRise(){
 }
 // 새 영상 탐색 (검색)
 let DISC=[];
-async function searchVideos(q,days,lang,durs){durs=durSearch();
+async function searchVideos(q,days,lang,durs,all){durs=durSearch();
   let items=[];
   for(const d of durs){
   const sp={part:'snippet',type:'video',order:'viewCount',maxResults:50,q,...(d!=='any'?{videoDuration:d}:{}),publishedAfter:new Date(Date.now()-days*864e5).toISOString()};
   if(lang){sp.relevanceLanguage=lang;sp.regionCode=lang==='ko'?'KR':'US'}
   const s=await api('search',sp);items.push(...s.items);
   }
-  const known=new Set(DATA.channels.map(c=>c.id));
+  const known=all?new Set():new Set(DATA.channels.map(c=>c.id));
   const ids=[...new Set(items.filter(i=>!known.has(i.snippet?.channelId)).map(i=>i.id.videoId).filter(Boolean))].slice(0,50);
   if(!ids.length)return[];
   const v=await api('videos',{part:'snippet,statistics,contentDetails,player',maxWidth:360,id:ids.join(',')});
@@ -817,6 +831,233 @@ function csv(rows){
   return '﻿'+[h.join(','),...rows.map(v=>{const n=notes[v.id]||{};return[v.chTitle,v.subs,v.title,v.views,v.xMed.toFixed(2),v.xSub.toFixed(2),v.likes,v.comments,v.sec,v.date.slice(0,10),'https://youtu.be/'+v.id,v.thumb,n.thumb,n.hook,n.struct,n.why].map(q).join(',')})].join('\n');
 }
 function dl(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+// ===== 기획 스튜디오: 책 → 밑줄 → 아이디어 → 수요 확인 → 제목·썸네일 → 대본 → 실천 → 발행 =====
+// 영상 1편 = 책의 한 문장 + 내가 해본 작은 실천. 실천 결과가 다음 영상의 오프닝이 된다.
+const ST=Object.assign({books:[],cad:7,len:3},store.get('of_studio',{}));
+let stBook=ST.books[0]?.id||'',stIdea='',stTimer=null;
+const stSave=()=>{clearTimeout(stTimer);stTimer=setTimeout(()=>store.set('of_studio',ST),500)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>new Date(new Date().toDateString()).getTime();
+const dstr=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
+const curBook=()=>ST.books.find(b=>b.id===stBook);
+const curIdea=()=>curBook()?.ideas.find(i=>i.id===stIdea);
+const allIdeas=()=>ST.books.flatMap(b=>b.ideas.map(i=>({...i,_book:b})));
+// 받침 유무로 조사 고르기
+const josa=(w,p)=>{const c=String(w||'').trim().slice(-1).charCodeAt(0);const has=c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0;return w+(p==='이가'?(has?'이':'가'):p==='을를'?(has?'을':'를'):p==='은는'?(has?'은':'는'):(has?'과':'와'))};
+const STATUS=[['idea','아이디어'],['checked','수요 확인'],['script','대본'],['record','녹음'],['draw','그림'],['edit','편집'],['done','업로드']];
+const stLabel=s=>(STATUS.find(x=>x[0]===s)||STATUS[0])[1];
+const BEATS=[
+ ['recap','지난 실천',.08,'지난 영상에서 해본 실천 결과 한두 문장. 첫 영상이면 비워둬.'],
+ ['empathy','공감 장면',.1,'캐릭터가 겪는 일상 장면. "새벽 2시, 내일 일찍 일어나야 하는데 또 폰을 본다."'],
+ ['question','질문',.06,'"왜 우리는 ~할까?" 한 문장.'],
+ ['belief','흔한 통념',.1,'사람들이 보통 믿는 답.'],
+ ['truth','사실은',.28,'책 속 문장·연구·실험으로 뒤집기. 출처(책 쪽수, 논문)를 꼭 남겨.'],
+ ['why','뇌·마음의 원리',.18,'왜 그렇게 되는지 쉬운 비유로.'],
+ ['action','오늘의 작은 실천',.14,'시청자와 내가 같이 해볼 것 하나. 다음 영상에서 결과를 말한다고 예고.'],
+ ['close','마무리',.06,'한 줄 정리 + 다음 영상 질문.']];
+const newIdea=src=>({id:uid(),src,topic:'',kwEn:'',belief:'',truth:'',step:1,status:'idea',demand:null,title:'',thumb:'',beats:{},scenes:[],practice:{action:'',days:7,start:null,log:[],result:''},url:'',stats:null,doneAt:null,created:Date.now()});
+const secOf=t=>Math.round(String(t||'').replace(/\s/g,'').length/4.5);
+const mmss=s=>Math.floor(s/60)+'분 '+String(s%60).padStart(2,'0')+'초';
+
+// --- 예시 책: 처음 쓸 때 흐름을 바로 보여주는 완성 예시 ---
+function sampleBook(){
+  const I=(src,topic,kwEn,belief,truth,action,title,thumb)=>Object.assign(newIdea(src),{topic,kwEn,belief,truth,title,thumb,practice:{action,days:7,start:null,log:[],result:''}});
+  const a=I('감정이 없으면 우리는 아무것도 결정하지 못한다','결정','decision making emotion brain','좋은 결정을 하려면 감정을 빼고 이성적으로 따져야 한다','감정이 사라지면 오히려 결정을 못 한다. 결정을 끝내는 건 몸의 느낌이다','사소한 선택 앞에서 선택지마다 3초씩 몸 느낌 확인하고 가벼운 쪽 고르기','결정 장애는 생각이 많아서가 아니다','감정이 고른다');
+  a.step=4;a.beats={recap:'',
+   empathy:'점심 메뉴 하나 고르는 데 20분. 배달앱을 열었다 닫았다, 리뷰를 읽고 또 읽는다. 결국 어제 먹은 걸 또 시킨다. 선택지는 많은데 고르는 건 점점 더 어려워진다.',
+   question:'왜 우리는 별것도 아닌 선택 앞에서 이렇게 오래 망설일까?',
+   belief:'보통은 정보가 부족해서, 아직 덜 따져봐서라고 생각해. 그래서 리뷰를 더 읽고 장단점을 적는다. 감정은 빼고 이성적으로 생각해야 좋은 선택을 한다고 믿으니까.',
+   truth:'그런데 사실은 반대야. 신경과학자 안토니오 다마지오가 만난 환자 엘리엇은 뇌 수술 뒤에도 지능과 기억력, 논리력이 멀쩡했어. 딱 하나, 감정을 느끼는 부분이 무뎌졌지. 그러자 다음 진료 날짜 하나 정하는 데 한참을 장단점만 늘어놓았어. 화요일은 이래서 좋고, 목요일은 저래서 좋고. 감정이 사라지자 고를 수가 없게 된 거야 (다마지오, 『데카르트의 오류』, 1994). 『더 브레인』에서도 결정은 몸이 보내는 신호에 기대고 있다고 말해 (책 해당 쪽 확인).',
+   why:'뇌는 선택지마다 몸의 느낌을 하나씩 붙여둬. 예전에 비슷한 걸 골랐을 때 좋았는지 싫었는지를 기억했다가, 가슴이 가볍거나 찜찜한 느낌으로 알려주는 거야. 다마지오는 이걸 신체 표지라고 불렀어. 이 신호가 없으면 모든 선택지가 똑같은 무게가 되고, 끝없이 비교만 하게 돼. 리뷰를 계속 읽는 건 정보가 부족해서가 아니라 몸의 신호를 안 듣고 있어서일지도 몰라.',
+   action:'그래서 이번 주에 하나만 해볼게. 사소한 걸 고를 때 선택지를 하나씩 떠올리고, 3초 동안 몸 느낌을 확인하는 거야. 가벼운지, 살짝 무거운지. 그리고 가벼운 쪽을 고른다. 나도 7일 동안 점심 메뉴로 해보고, 결과는 다음 영상에서 말해줄게.',
+   close:'좋은 결정은 감정을 빼는 게 아니라 감정을 듣는 거야. 그럼 다음 질문. 왜 우리는 무시당하면 진짜로 아플까?'};
+  a.scenes=['배달앱 화면 앞에서 굳어 있는 캐릭터, 시계 바늘만 돈다','"정보 부족?" 말풍선과 끝없이 이어지는 리뷰 종이','진료실, 멀쩡히 웃고 있는 엘리엇과 달력','화요일과 목요일 사이에서 저울이 계속 흔들리는 그림','선택지마다 작은 하트·먹구름이 붙는 뇌 그림','가슴에 손 얹고 눈 감은 캐릭터, 3초 카운트','다음 화 예고: 혼자 남겨진 캐릭터의 뒷모습'];
+  const ideas=[a,
+   I('뇌는 쓰는 대로 바뀐다','뇌가소성','neuroplasticity adult brain','어른이 되면 뇌는 더 이상 안 바뀐다','뇌는 평생 쓰는 대로 바뀐다. 런던 택시 기사의 해마는 경력이 길수록 컸다 (Maguire 외, 2000)','매일 10분 안 쓰던 손으로 양치하기','어른의 뇌도 바뀐다는 증거','아직 안 늦음'),
+   I('무시당할 때 뇌는 몸이 다칠 때처럼 반응한다','거절','social rejection pain brain','말로 받은 상처는 마음의 문제일 뿐이다','따돌림을 당할 때 뇌는 몸이 아플 때와 비슷한 영역이 반응한다 (Eisenberger 외, 2003)','하루 한 명에게 먼저 안부 보내기','왜 무시당하면 진짜로 아플까','진짜 아픔'),
+   I('우리는 세상을 보는 게 아니라 예측한다','현실','brain prediction reality perception','우리는 세상을 있는 그대로 본다','뇌는 들어오는 정보를 그대로 보지 않고, 예측한 것을 먼저 본다','불안할 때 "이건 뇌의 예측일 뿐"이라고 한 줄 적기','당신이 보는 세상은 진짜가 아니다','다 예측임')];
+  return {id:uid(),title:'더 브레인 (예시)',author:'데이비드 이글먼',en:'The Brain: The Story of You',hl:ideas.map(x=>x.src).join('\n'),ideas,sample:true,created:Date.now()};
+}
+
+// --- 대시보드: 지금 뭘 해야 하는지 ---
+function stDash(){
+  const ideas=allIdeas(),now=today();
+  const doing=ideas.filter(i=>!['idea','done'].includes(i.status)).sort((a,b)=>STATUS.findIndex(x=>x[0]===b.status)-STATUS.findIndex(x=>x[0]===a.status))[0];
+  const prac=ideas.find(i=>i.practice.start&&now<i.practice.start+i.practice.days*864e5);
+  const done=ideas.filter(i=>i.doneAt).sort((a,b)=>b.doneAt-a.doneAt);
+  const due=done[0]?done[0].doneAt+ST.cad*864e5:now;const left=Math.ceil((due-Date.now())/864e5);
+  let streak=0;for(let w=0;w<52;w++){const s=now-(w+1)*ST.cad*864e5,e=now-w*ST.cad*864e5+864e5;if(done.some(i=>i.doneAt>=s&&i.doneAt<e))streak++;else if(w>0)break;}
+  const stock=ideas.filter(i=>['idea','checked'].includes(i.status)).length;
+  let pd='';if(prac){const d=Math.min(prac.practice.days-1,Math.floor((now-prac.practice.start)/864e5));pd=`<b>${esc(prac.practice.action)}</b><div class="hint">${d+1}일차 / ${prac.practice.days}일</div><button class="ghost" data-act="tick" data-id="${prac.id}" data-d="${d}" style="min-height:34px;margin-top:6px">${prac.practice.log[d]?'✓ 오늘 했음':'오늘 했으면 체크'}</button>`}
+  return `<div class="dash">
+   <div class="panel"><div class="hint">지금 만드는 영상</div>${doing?`<b>${esc(doing.title||doing.topic||doing.src.slice(0,30))}</b><div class="hint">${stLabel(doing.status)} 단계 · ${esc(doing._book.title)}</div><button class="ghost" data-act="open" data-b="${doing._book.id}" data-id="${doing.id}" style="min-height:34px;margin-top:6px">이어서 하기</button>`:'<span class="hint">아직 없어. 아래에서 아이디어를 골라 시작해.</span>'}</div>
+   <div class="panel"><div class="hint">오늘의 실천</div>${pd||'<span class="hint">진행 중인 실천이 없어. 아이디어의 ⑤ 실천 단계에서 시작해.</span>'}</div>
+   <div class="panel"><div class="hint">다음 업로드 목표</div><b>${left<=0?'이번 주 안에':left+'일 남음'}</b><div class="hint">${ST.cad===7?'주 1편':ST.cad+'일마다 1편'} · 연속 ${streak}주</div></div>
+   <div class="panel"><div class="hint">쌓아둔 아이디어</div><b>${stock}편</b><div class="hint">${stock>=4?'한 달치 확보됨':'4편 이상 쌓아두면 덜 쫓겨'}</div></div>
+  </div>`;
+}
+
+function vStudio(){
+  const b=curBook(),i=curIdea();
+  let h=`<div class="panel" style="margin-bottom:14px;border-color:var(--ink)"><b>영상 1편 = 책 속 한 문장 + 내가 해본 작은 실천.</b> <span class="hint">실천 결과는 다음 영상의 오프닝이 돼. 책 1권에서 영상 4~5편을 뽑는 게 목표야.</span></div>`+stDash();
+  h+=`<div class="studio"><div class="panel books"><div class="row" style="justify-content:space-between;align-items:center"><b>읽는 책</b><button class="ghost" data-act="newBook" style="min-height:34px;padding:4px 10px">+ 책 추가</button></div>
+   ${ST.books.length?ST.books.map(x=>`<button class="bk${x.id===stBook?' on':''}" data-act="selBook" data-b="${x.id}"><b>${esc(x.title||'제목 없음')}</b><span class="hint">${esc(x.author||'')} · 아이디어 ${x.ideas.length} · 업로드 ${x.ideas.filter(y=>y.status==='done').length}</span></button>`).join(''):'<p class="hint">읽고 있는 책을 추가해.</p>'}${ST.books.some(x=>x.sample)?'':'<button class="ghost" data-act="sample" style="min-height:34px;margin-top:10px;width:100%;font-size:13px">예시 책으로 흐름 보기</button>'}
+   <label style="margin-top:14px">업로드 주기</label><select data-set="cad"><option value="7"${ST.cad===7?' selected':''}>주 1편</option><option value="14"${ST.cad===14?' selected':''}>2주 1편</option><option value="4"${ST.cad===4?' selected':''}>주 2편</option></select>
+   <label style="margin-top:10px">목표 영상 길이</label><select data-set="len">${[2,3,4,5].map(m=>`<option value="${m}"${ST.len===m?' selected':''}>${m}분</option>`).join('')}</select></div>
+   <div>${i?stIdeaView(b,i):b?stBookView(b):'<div class="panel empty">왼쪽에서 책을 추가하거나, <b>예시 책으로 흐름 보기</b>를 눌러서 완성된 예시부터 봐.</div>'}</div></div>`;
+  $('#view').innerHTML=h;bindNotes();
+}
+
+function stBookView(b){
+  return `<div class="panel">
+   <div class="row"><div style="flex:2 1 200px"><label>책 제목</label><input data-b="book.title" value="${esc(b.title)}" placeholder="더 브레인"></div><div><label>저자</label><input data-b="book.author" value="${esc(b.author)}" placeholder="데이비드 이글먼"></div><div><label>원서 제목 (해외 레퍼런스용)</label><input data-b="book.en" value="${esc(b.en||'')}" placeholder="The Brain"></div></div>
+   <label style="margin-top:14px">밑줄 친 문장·메모 <span class="hint">(한 줄에 하나. 읽으면서 꽂힌 문장만 적으면 돼. 이게 영상의 씨앗이야)</span></label>
+   <textarea data-b="book.hl" style="min-height:140px" placeholder="뇌는 현실을 그대로 보지 않는다. 예측한 것을 본다.&#10;우리가 내리는 결정의 대부분은 의식 밖에서 이미 내려진다.&#10;(p.87) 뇌는 쓰는 대로 바뀐다 — 런던 택시 기사 해마 연구">${esc(b.hl||'')}</textarea>
+   <div class="row" style="margin-top:8px"><button data-act="split">밑줄을 아이디어로 만들기</button><span class="hint" style="align-self:center">이미 만든 문장은 건너뛰어</span></div></div>
+   <p style="margin:18px 0 8px"><b>이 책의 영상 아이디어</b> <span class="hint">눌러서 기획 시작</span></p>
+   ${b.ideas.length?`<div class="ilist">${b.ideas.map(x=>`<button class="ic" data-act="selIdea" data-id="${x.id}"><span class="badge${x.status==='done'?' f':''}">${stLabel(x.status)}</span>${x.demand?` <span class="badge">${esc(x.demand.verdict)}</span>`:''}<div style="margin-top:6px;font-weight:600">${esc(x.title||x.topic||'')}</div><div class="hint">“${esc(x.src.slice(0,80))}”</div></button>`).join('')}</div>`:'<p class="hint">밑줄을 적고 위 버튼을 눌러.</p>'}
+   <p style="margin-top:14px"><button class="ghost" data-act="delBook" style="min-height:32px;font-size:13px">이 책 삭제</button></p>`;
+}
+
+const STEPS=['핵심','수요 확인','제목·썸네일','대본','실천','발행'];
+function stIdeaView(b,i){
+  const s=i.step;
+  let h=`<div class="row" style="align-items:center;margin-bottom:10px"><button class="ghost" data-act="back" style="min-height:34px;padding:4px 10px">← ${esc(b.title)}</button><span class="hint">“${esc(i.src.slice(0,90))}”</span></div>
+  ${b.sample?'<p class="hint" style="margin:0 0 8px">Claude가 만든 예시야. 책 내용·쪽수는 직접 읽으면서 확인하고, 다 봤으면 책 목록에서 삭제해도 돼.</p>':''}
+  <div class="steps">${STEPS.map((x,k)=>`<button data-act="step" data-s="${k+1}" class="${s===k+1?'on':''}">${'①②③④⑤⑥'[k]} ${x}</button>`).join('')}</div><div class="panel">`;
+  if(s===1)h+=`<p class="hint" style="margin-top:0">이 문장에서 영상 하나를 뽑아. 통념과 "사실은"이 선명할수록 클릭돼.</p>
+   <div class="row"><div><label>주제어 (한국어)</label><input data-b="idea.topic" value="${esc(i.topic)}" placeholder="미루기"></div><div><label>주제어 (영어, 해외 검색용)</label><input data-b="idea.kwEn" value="${esc(i.kwEn)}" placeholder="procrastination brain"></div></div>
+   <label style="margin-top:10px">사람들이 보통 믿는 것 (통념)</label><input data-b="idea.belief" value="${esc(i.belief)}" placeholder="미루는 건 게을러서다">
+   <label style="margin-top:10px">사실은 (책이 말하는 것)</label><input data-b="idea.truth" value="${esc(i.truth)}" placeholder="미루기는 시간 관리가 아니라 감정 관리 문제다">
+   <div class="row" style="margin-top:12px"><button data-act="step" data-s="2">다음: 수요 확인 →</button></div>`;
+  if(s===2){const d=i.demand;h+=`<p class="hint" style="margin-top:0">만들기 전에 사람들이 이 주제를 보는지 확인해. 해외에서 터졌는데 한국엔 적은 주제가 제일 좋은 기회야. (영상 길이: 위 필터 기준 · 최근 2년 · 할당량 약 400)</p>
+   <button data-act="check">${d?'다시 확인':'수요 확인하기'}</button> <span id="ckmsg" class="hint"></span>
+   ${d?`<div class="dash" style="margin-top:12px"><div class="panel"><div class="hint">해외 (영어)</div><b>터진 영상 ${d.en.out}개</b><div class="hint">검색 ${d.en.n}개 중</div></div><div class="panel"><div class="hint">한국</div><b>터진 영상 ${d.ko.out}개</b><div class="hint">검색 ${d.ko.n}개 중</div></div><div class="panel" style="grid-column:span 2"><div class="hint">판단</div><b>${esc(d.verdict)}</b><div class="hint">${esc(d.tip)}</div></div></div>
+   <p style="margin:16px 0 8px"><b>레퍼런스</b> <span class="hint">구독자 대비 잘 터진 순 · 2~3개 열어서 앞 30초를 꼭 봐</span></p><div class="cards">${d.refs.map(v=>card(v,`<span class="badge f">${v.xSub.toFixed(1)}x 구독자</span><span class="badge">${v.lang==='ko'?'한국':'해외'}</span>`)).join('')}</div>
+   <div class="row" style="margin-top:10px"><button class="ghost" data-act="refPrompt">레퍼런스 구조 분석 요청 복사</button><span class="hint" style="align-self:center">Claude에 붙여넣으면 장면별 구조를 뜯어줘</span></div>`:''}
+   <div class="row" style="margin-top:12px"><button data-act="step" data-s="3">다음: 제목·썸네일 →</button></div>`;}
+  if(s===3){const ts=stTitles(i);h+=`<p class="hint" style="margin-top:0">대본보다 제목·썸네일을 먼저 정해. 누르고 싶은 제목이 안 나오면 아이디어를 바꾸는 게 맞아.</p>
+   <label>제목 후보 (눌러서 고르고 아래에서 다듬어)</label><div class="ilist">${ts.map(t=>`<button class="ic" data-act="pickTitle" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   ${i.demand?.refs?.length?`<p class="hint">레퍼런스 제목: ${i.demand.refs.slice(0,4).map(v=>'“'+tt(v.title)+'”').join(' / ')}</p>`:''}
+   <label style="margin-top:10px">최종 제목 <span class="hint" id="tlen">${i.title.length}자 · 15~30자 권장</span></label><input data-b="idea.title" value="${esc(i.title)}">
+   <label style="margin-top:10px">썸네일 문구 <span class="hint">(3~6자, 제목을 반복하지 말고 감정을 건드려)</span></label><input data-b="idea.thumb" value="${esc(i.thumb)}" placeholder="게으름 아님">
+   <div class="thumbprev"><div class="tp-fig"></div><div class="tp-txt" id="tptxt">${esc(i.thumb||'썸네일 문구')}</div></div>
+   <div class="row" style="margin-top:12px"><button data-act="step" data-s="4">다음: 대본 →</button></div>`;}
+  if(s===4){const tgt=ST.len*60;let tot=0;BEATS.forEach(([k])=>tot+=secOf(i.beats[k]));
+   const prev=allIdeas().filter(x=>x.id!==i.id&&x.practice.result).sort((a,b)=>(b.doneAt||b.created)-(a.doneAt||a.created))[0];
+   h+=`<p class="hint" style="margin-top:0">고정된 틀이야. 칸만 채우면 ${ST.len}분짜리 대본이 돼. 대략 1초에 4~5글자로 읽는다고 보고 길이를 계산해.</p>
+   <div class="row" style="align-items:center"><b id="tot">≈ ${mmss(tot)}</b><span class="hint">/ 목표 ${ST.len}분</span><span style="flex:1"></span><button class="ghost" data-act="scriptPrompt">Claude한테 초안 요청 복사</button></div>
+   ${BEATS.map(([k,l,r,ph])=>`<div class="beat"><label>${l} <span class="hint" data-sec="${k}">${secOf(i.beats[k])}초 / 목표 ${Math.round(tgt*r)}초</span>${k==='recap'&&prev?` <button class="ghost" data-act="usePrev" data-id="${prev.id}" style="min-height:28px;padding:2px 8px;font-size:12px">지난 실천 결과 넣기</button>`:''}</label><textarea data-beat="${k}" placeholder="${esc(ph)}">${esc(i.beats[k]||'')}</textarea></div>`).join('')}
+   ${i.scenes?.length?`<p style="margin:14px 0 6px"><b>그림 장면</b></p><ol class="hint">${i.scenes.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+   <details style="margin-top:10px"><summary class="hint">Claude 초안 붙여넣기</summary><textarea id="simp" placeholder="Claude가 준 { ... } 결과를 통째로 붙여넣어" style="min-height:80px;margin-top:6px"></textarea><button data-act="importScript" style="margin-top:6px">대본 칸에 채우기</button> <span id="simsg" class="hint"></span></details>
+   <div class="row" style="margin-top:12px"><button data-act="setStatus" data-st="script" class="ghost">대본 완성 표시</button><button data-act="step" data-s="5">다음: 실천 →</button></div>`;}
+  if(s===5){const p=i.practice,now=today();h+=`<p class="hint" style="margin-top:0">이 영상의 "오늘의 작은 실천"을 내가 먼저 해봐. 결과는 다음 영상의 첫 장면이 되고, 이게 너만의 이야기가 돼.</p>
+   <div class="row"><div style="flex:3 1 240px"><label>작은 실천 (하루 5분 이내)</label><input data-b="idea.practice.action" value="${esc(p.action)}" placeholder="할 일을 시작하기 전에 '2분만 하자'고 말하기"></div><div><label>기간</label><select data-b="idea.practice.days">${[3,7,14,21].map(d=>`<option value="${d}"${p.days===d?' selected':''}>${d}일</option>`).join('')}</select></div></div>
+   ${p.start?`<div class="log">${Array.from({length:p.days},(_,k)=>{const t=p.start+k*864e5;return `<button data-act="tick" data-id="${i.id}" data-d="${k}" class="${p.log[k]?'on':''}${t>now?' fut':''}">${dstr(t)}<br>${p.log[k]?'✓':''}</button>`}).join('')}</div><p class="hint">${p.log.filter(Boolean).length} / ${p.days}일 완료</p>`:`<button data-act="startPrac" style="margin-top:10px">오늘부터 시작</button>`}
+   <label style="margin-top:12px">해보니 어땠어? (다음 영상 오프닝에 들어가)</label><textarea data-b="idea.practice.result" placeholder="3일째부터 시작이 쉬워졌다. 대신 저녁엔 효과가 없었다.">${esc(p.result)}</textarea>
+   <div class="row" style="margin-top:12px"><button data-act="step" data-s="6">다음: 발행 →</button></div>`;}
+  if(s===6){h+=`<p class="hint" style="margin-top:0">지금 단계를 눌러서 표시해. 업로드하면 링크를 넣고 7일 뒤 조회수를 확인해.</p>
+   <div class="steps">${STATUS.slice(1).map(([k,l])=>`<button data-act="setStatus" data-st="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
+   <label style="margin-top:12px">업로드한 영상 링크</label><input data-b="idea.url" value="${esc(i.url)}" placeholder="https://youtu.be/...">
+   <div class="row" style="margin-top:8px"><button class="ghost" data-act="stats">조회수 확인</button><span class="hint" style="align-self:center">${i.stats?`조회수 ${fmtN(i.stats.views)} · 좋아요 ${fmtN(i.stats.likes)} · 댓글 ${fmtN(i.stats.comments)} (${dstr(i.stats.at)} 기준)`:''}</span></div>
+   ${stReview()}`;}
+  return h+`</div><p style="margin-top:12px"><button class="ghost" data-act="delIdea" style="min-height:32px;font-size:13px">이 아이디어 삭제</button></p>`;
+}
+// 내 영상끼리 비교: 어떤 제목 공식이 나한테 먹히는지
+function stReview(){
+  const up=allIdeas().filter(x=>x.stats);if(up.length<2)return '<p class="hint" style="margin-top:14px">업로드한 영상이 2편 이상 쌓이면 여기서 내 영상끼리 비교해줄게.</p>';
+  const med=median(up.map(x=>x.stats.views));
+  return `<p style="margin:16px 0 6px"><b>내 영상 비교</b> <span class="hint">내 중앙 조회수 ${fmtN(Math.round(med))}</span></p><table><tbody>${up.sort((a,b)=>b.stats.views-a.stats.views).map(x=>`<tr><td>${esc(x.title||x.topic)}</td><td class="n">${fmtN(x.stats.views)}</td><td class="n">${(x.stats.views/Math.max(med,1)).toFixed(1)}x</td></tr>`).join('')}</tbody></table>`;
+}
+function stTitles(i){
+  const t=i.topic||'이것',b=i.belief,tr=i.truth,a=i.practice.action,d=i.practice.days;
+  return [...new Set([
+    `왜 우리는 ${t} 앞에서 무너질까`,
+    `${josa(t,'은는')} 의지 문제가 아니다`,
+    b?`"${b}" 사실은 반대다`:`${t}, 우리가 거꾸로 알고 있던 것`,
+    tr?`${tr}`:`${t}의 진짜 이유 (뇌과학)`,
+    `뇌과학자가 말하는 ${t}의 비밀`,
+    a?`${d}일 동안 ${a} 해봤더니`:`${josa(t,'을를')} ${d}일 실험해봤다`,
+    `당신이 ${t}에서 벗어나지 못하는 이유`,
+    `${t}, 이 한 가지만 바꿔도 달라진다`])].filter(Boolean);
+}
+async function stCheck(i){
+  if(!$('#key').value.trim()){$('#ckmsg').textContent='설정에서 API 키를 먼저 넣어줘.';return}
+  const ko=i.topic.trim();let en=i.kwEn.trim();
+  if(!ko&&!en){$('#ckmsg').textContent='① 핵심에서 주제어를 먼저 적어줘.';return}
+  try{if(!en&&ko){$('#ckmsg').textContent='영어 주제어 번역 중...';en=(await (translatorKoEn()).translate(ko)).toLowerCase();i.kwEn=en;}}catch(e){}
+  const run=async(q,lang)=>{if(!q)return[];$('#ckmsg').textContent=`"${q}" 검색 중...`;return (await searchVideos(q,730,lang,null,true)).map(v=>({...v,lang}))};
+  try{
+    const E=await run(en,'en'),K=await run(ko,'ko');
+    const eo=E.filter(v=>v.xSub>=1),ko2=K.filter(v=>v.xSub>=1);
+    let verdict,tip;
+    if(eo.length>=5&&ko2.length<=2){verdict='기회';tip='해외에선 검증됐는데 한국엔 아직 적어. 해외 레퍼런스 구조를 한국 상황으로 옮기면 돼.'}
+    else if(ko2.length>=5){verdict='검증됐지만 경쟁 많음';tip='수요는 확실해. 같은 주제를 네 실천 경험이나 책의 다른 각도로 비틀어야 묻히지 않아.'}
+    else if(eo.length+ko2.length<=1){verdict='수요 불확실';tip='터진 영상이 거의 없어. 주제어를 바꿔 다시 확인하거나 더 넓은 주제(수면, 불안, 습관 등)에 엮어봐.'}
+    else{verdict='무난';tip='수요가 어느 정도 있어. 제목·썸네일에서 승부가 나.'}
+    i.demand={at:Date.now(),verdict,tip,en:{n:E.length,out:eo.length},ko:{n:K.length,out:ko2.length},refs:[...eo,...ko2].sort((a,b)=>b.xSub-a.xSub).slice(0,6).map(v=>({id:v.id,title:v.title,chTitle:v.chTitle,subs:v.subs,views:v.views,xSub:v.xSub,xMed:0,sec:v.sec,age:v.age,thumb:v.thumb,lang:v.lang,tags:[]}))};
+    if(i.status==='idea')i.status='checked';stSave();vStudio();
+  }catch(e){$('#ckmsg').textContent='오류: '+e.message}
+}
+const translatorKoEn=()=>({translate:async t=>{try{if('Translator' in self){const x=await Translator.create({sourceLanguage:'ko',targetLanguage:'en'});return await x.translate(t)}}catch(e){}const r=await fetch('https://translate.googleapis.com/translate_a/single?'+new URLSearchParams({client:'gtx',sl:'ko',tl:'en',dt:'t',q:t}));const j=await r.json();return j[0].map(x=>x[0]).join('')}});
+const copyText=(txt,btn,label)=>{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>{try{document.execCommand('copy')}catch(e){}}).finally(()=>{t.remove();if(btn)btn.textContent=label})};
+function stScriptPrompt(b,i){
+  return `나는 뇌과학·심리학 책을 읽고 ${ST.len}분짜리 가로 유튜브 영상을 만들어. 시청자는 '더 나은 나'가 되고 싶은 사람들이야. 화면은 상뻬풍 펜 스케치 일러스트에 캐릭터가 나오고, 내가 한국어로 나레이션해.
+
+책: ${b.title}${b.author?' / '+b.author:''}
+밑줄 친 문장: "${i.src}"
+주제어: ${i.topic} / 통념: ${i.belief||'(없음)'} / 사실은: ${i.truth||'(없음)'}
+제목: ${i.title||'(미정)'} / 썸네일 문구: ${i.thumb||'(미정)'}
+오늘의 작은 실천: ${i.practice.action||'(미정)'} (${i.practice.days}일)
+${i.beats.recap?'지난 실천 결과: '+i.beats.recap:''}
+${i.demand?.refs?.length?'잘 된 레퍼런스: '+i.demand.refs.slice(0,3).map(v=>v.title).join(' / '):''}
+
+규칙:
+- 공감 가는 일상 장면으로 시작하고, "사실은"은 책 내용과 신뢰할 수 있는 연구로만 뒤집어. 출처(책 쪽수, 논문 저자·연도)를 대본 안에 괄호로 남겨. 확실하지 않은 연구는 쓰지 마.
+- 내 경험은 짧게. 말투는 친근한 반말 나레이션. 총 분량은 ${ST.len}분 (약 ${ST.len*270}자).
+- 아래 JSON 형식 그대로만 답해줘.
+{"recap":"","empathy":"","question":"","belief":"","truth":"","why":"","action":"","close":"","scenes":["장면별 그림 묘사 6~10개"]}`;
+}
+// --- 이벤트 ---
+const vw=$('#view');
+vw.addEventListener('input',e=>{
+  if(tab!=='studio')return;const el=e.target,i=curIdea(),b=curBook();
+  if(el.dataset.b){const [root,...path]=el.dataset.b.split('.');let o=root==='book'?b:i;if(!o)return;for(const k of path.slice(0,-1))o=o[k];const k=path[path.length-1];o[k]=el.tagName==='SELECT'&&/days/.test(k)?+el.value:el.value;
+    if(el.dataset.b==='idea.thumb'&&$('#tptxt'))$('#tptxt').textContent=el.value||'썸네일 문구';
+    if(el.dataset.b==='idea.title'&&$('#tlen'))$('#tlen').textContent=el.value.length+'자 · 15~30자 권장';
+    if(el.dataset.b==='idea.practice.days'){i.practice.log=[];vStudio()}
+    stSave()}
+  if(el.dataset.beat&&i){i.beats[el.dataset.beat]=el.value;const sp=document.querySelector(`[data-sec="${el.dataset.beat}"]`);const r=BEATS.find(x=>x[0]===el.dataset.beat)[2];if(sp)sp.textContent=secOf(el.value)+'초 / 목표 '+Math.round(ST.len*60*r)+'초';let tot=0;BEATS.forEach(([k])=>tot+=secOf(i.beats[k]));$('#tot').textContent='≈ '+mmss(tot);stSave()}
+  if(el.dataset.set){ST[el.dataset.set]=+el.value;stSave();vStudio()}
+});
+vw.addEventListener('click',e=>{
+  if(tab!=='studio')return;const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;let b=curBook(),i=curIdea();
+  if(a==='newBook'){const nb={id:uid(),title:'',author:'',en:'',hl:'',ideas:[],created:Date.now()};ST.books.unshift(nb);stBook=nb.id;stIdea=''}
+  else if(a==='selBook'){stBook=el.dataset.b;stIdea=''}
+  else if(a==='sample'){const sb=sampleBook();ST.books.push(sb);stBook=sb.id;stIdea=sb.ideas[0].id}
+  else if(a==='delBook'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='한 번 더 누르면 삭제돼';return}ST.books=ST.books.filter(x=>x.id!==b.id);stBook=ST.books[0]?.id||'';stIdea=''}
+  else if(a==='split'){const have=new Set(b.ideas.map(x=>x.src));(b.hl||'').split('\n').map(x=>x.trim()).filter(x=>x.length>=4&&!have.has(x)).forEach(x=>b.ideas.push(newIdea(x)))}
+  else if(a==='selIdea'){stIdea=el.dataset.id}
+  else if(a==='open'){stBook=el.dataset.b;stIdea=el.dataset.id}
+  else if(a==='back'){stIdea=''}
+  else if(a==='step'){i.step=+el.dataset.s;window.scrollTo?.(0,$('#view').offsetTop-80)}
+  else if(a==='check'){stCheck(i);return}
+  else if(a==='pickTitle'){i.title=el.dataset.t}
+  else if(a==='refPrompt'){copyText(`아래 유튜브 영상들의 구조를 뜯어줘. 초 단위로 어떤 장면에서 무엇을 말했는지(후킹 → 전개 → 근거 → 마무리), 화면 구성, 내가 ${ST.len}분 영상으로 따라 쓸 수 있는 틀로 정리해줘. 자막은 아래에 붙일게.\n\n`+i.demand.refs.map(v=>`${v.title} | https://youtu.be/${v.id}`).join('\n'),el,'복사됨 · Claude에 붙여넣고, 각 영상 "스크립트 표시" 자막도 같이 붙여줘');return}
+  else if(a==='scriptPrompt'){copyText(stScriptPrompt(b,i),el,'복사됨 · Claude에 붙여넣어');return}
+  else if(a==='importScript'){try{const raw=$('#simp').value;const j=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));BEATS.forEach(([k])=>{if(j[k])i.beats[k]=String(j[k])});if(Array.isArray(j.scenes))i.scenes=j.scenes.map(String)}catch(err){$('#simsg').textContent='형식을 못 읽었어. { 로 시작해서 } 로 끝나는 부분을 통째로 붙여줘.';return}}
+  else if(a==='usePrev'){const p=allIdeas().find(x=>x.id===el.dataset.id);const ac=p.practice.action;i.beats.recap=`지난 영상에서 "${ac}"${josa(ac,'을를').slice(ac.length)} ${p.practice.days}일 해봤어. ${p.practice.result}`}
+  else if(a==='setStatus'){i.status=el.dataset.st;if(i.status==='done'&&!i.doneAt)i.doneAt=Date.now()}
+  else if(a==='startPrac'){i.practice.start=today();i.practice.log=[]}
+  else if(a==='tick'){const x=allIdeas().find(y=>y.id===el.dataset.id);const real=ST.books.flatMap(bb=>bb.ideas).find(y=>y.id===x.id);real.practice.log[+el.dataset.d]=!real.practice.log[+el.dataset.d]}
+  else if(a==='stats'){const id=(i.url.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)||[])[1];if(!id){el.textContent='링크를 확인해줘';return}
+    api('videos',{part:'statistics',id}).then(j=>{const st=j.items?.[0]?.statistics;if(!st){el.textContent='영상을 못 찾았어';return}i.stats={views:+st.viewCount||0,likes:+st.likeCount||0,comments:+st.commentCount||0,at:Date.now()};if(!i.doneAt)i.doneAt=Date.now();i.status='done';stSave();vStudio()}).catch(err=>el.textContent='오류: '+err.message);return}
+  else if(a==='delIdea'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='한 번 더 누르면 삭제돼';return}b.ideas=b.ideas.filter(x=>x.id!==i.id);stIdea=''}
+  stSave();vStudio();
+});
+// 다른 기기에서 동기화로 받아오면 스튜디오도 갱신
+function stReload(){Object.assign(ST,{books:[],cad:7,len:3},store.get('of_studio',{}));if(!ST.books.some(b=>b.id===stBook)){stBook=ST.books[0]?.id||'';stIdea=''}if(tab==='studio')vStudio()}
+
 // ===== 기기 동기화 (비공개 Gist) =====
 const GH='https://api.github.com',SYNC_KEYS=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('of_')&&!['of_key','of_ghtok','of_gist','of_syncAt'].includes(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
 const tok=()=>{try{return localStorage.getItem('of_ghtok')||''}catch(e){return''}};
@@ -841,7 +1082,7 @@ async function syncPull(force){
     if(!force&&d.at<=store.get('of_syncAt',0)){syncMsg('켜짐 · 최신 상태 ('+fmtAt(d.at)+' 기준)');return false}
     applying=true;
     for(const [k,v] of Object.entries(d.settings||{})){try{localStorage.setItem(k,v)}catch(e){}const el=document.getElementById(k.slice(3));if(el&&'value' in el){try{el.value=JSON.parse(v)}catch(e){}}}
-    Object.assign(notes,store.get('of_notes',{}));Object.assign(trCache,store.get('of_tr',{}));
+    Object.assign(notes,store.get('of_notes',{}));Object.assign(trCache,store.get('of_tr',{}));stReload();
     if(d.data?.videos?.length){DATA={channels:d.data.channels,videos:d.data.videos};saveData();$('#re').disabled=false;compute();$('#lastAt').textContent='다른 기기에서 가져온 데이터 ('+fmtAt(d.at)+')'}
     store.set('of_syncAt',d.at);applying=false;syncMsg('켜짐 · 받아옴 '+fmtAt(d.at));return true;
   }catch(e){applying=false;syncMsg('불러오기 실패: '+e.message);return false}
@@ -851,7 +1092,7 @@ const _set=store.set;store.set=(k,v)=>{_set(k,v);if(!applying&&tok()&&!['of_gist
 const _save=saveData;saveData=async()=>{await _save();if(!applying&&tok()){clearTimeout(syncTimer);syncTimer=setTimeout(syncPush,1500)}};
 $('#ghtok').value=tok();
 $('#syncOn').addEventListener('click',async()=>{const t=$('#ghtok').value.trim();if(!t){syncMsg('토큰을 넣어줘');return}try{localStorage.setItem('of_ghtok',t)}catch(e){}syncMsg('연결 중...');
-  const pulled=await syncPull(true);if(!pulled&&DATA.videos.length)await syncPush();if(!pulled&&!DATA.videos.length)syncMsg('켜짐 · 아직 올린 데이터가 없어')});
+  const pulled=await syncPull(true);if(!pulled)await syncPush()});
 $('#syncPull').addEventListener('click',()=>syncPull(true));
 // 다른 앱 보다가 돌아오면 최신 내용 확인
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tok()&&!syncing)syncPull(false)});
