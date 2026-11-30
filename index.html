@@ -106,10 +106,10 @@ body:not(.trOn) .ko{display:none}
       <input id="exc" value="반도체, 주식, 부동산, 코인, 정치, 선거, 대통령, 환율, 금리, semiconductor, stock market, crypto, bitcoin, election, politic, trump, biden">
       <label for="save" style="margin-top:10px">살려주는 키워드 (제외 키워드가 있어도 이게 같이 있으면 포함)</label>
       <input id="save" value="심리, 뇌, 공포, 불안, 본능, 착각, 편향, 도파민, 감정, 멘탈, 왜 사람들은, 사람들이 왜, 중독, 뇌과학, psycholog, brain, fear, panic, bias, emotion, dopamine, why people, instinct, behavior">
-      <p class="hint">예: "주식 폭락에 패닉셀 하는 심리"는 '주식' 때문에 빠질 뻔했지만 '심리'가 있어서 살아. 쉼표로 구분해. 키워드만 바꿨으면 다시 가져올 필요 없이 "기준만 다시 적용"을 누르면 돼. 아웃라이어 판단은 그 채널 전체 영상 기준으로 하고, 주제에 맞는 영상만 보여줘.</p>
+      <p class="hint">예: "주식 폭락에 패닉셀 하는 심리"는 '주식' 때문에 빠질 뻔했지만 '심리'가 있어서 살아. 쉼표로 구분해. 키워드를 바꾸면 결과에 바로 반영돼. 아웃라이어 판단은 그 채널 전체 영상 기준으로 하고, 주제에 맞는 영상만 보여줘.</p>
       <div class="row" style="margin-top:6px">
-        <button id="go">새로 가져오기</button>
-        <button id="re" class="ghost" disabled>기준만 다시 적용</button>
+        <button id="go">유튜브에서 최신 데이터 받기</button>
+        <button id="re" class="ghost" disabled hidden>기준만 다시 적용</button>
       </div>
       <p id="lastAt" class="hint"></p>
       <div id="log"></div>
@@ -226,7 +226,7 @@ const durOk=v=>{const [a,b]=durRange();if(v.sec<a||(b&&v.sec>b))return false;if(
 // 유튜브 검색의 길이 구간: short <4분, medium 4~20분, long >20분
 const durSearch=()=>{const [a,b]=durRange(),B=b||1e9,o=[];if(a<240)o.push('short');if(a<1200&&B>240)o.push('medium');if(B>1200)o.push('long');return o.length?o:['any']};
 document.querySelectorAll('.dp').forEach(b=>b.addEventListener('click',()=>{const [x,y]=b.dataset.r.split(',');$('#dmin').value=x;$('#dmax').value=y;store.set('of_dmin',x);store.set('of_dmax',y);if(DATA.videos.length)compute()}));
-['dmin','dmax','noshorts'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(DATA.videos.length)compute()}));
+['dmin','dmax','noshorts','inc','exc','save','period','minage','subf'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(DATA.videos.length)compute()}));
 const vert=it=>it.player&&+it.player.embedHeight>+it.player.embedWidth;
 // ===== 가져온 데이터 저장 (다음에 열어도 그대로) =====
 const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('outlier-finder',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
@@ -839,7 +839,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $('#syncPush').addEventListener('click',syncPush);
 // 열 때 저장된 데이터 불러오기
 (async()=>{const d=await loadData();if(d&&d.videos?.length){DATA={channels:d.channels,videos:d.videos};$('#re').disabled=false;compute();
-  $('#lastAt').textContent='마지막으로 가져온 시각: '+fmtAt(d.at)+' · 저장된 데이터로 보는 중. 최신 조회수가 필요할 때만 새로 가져오기 눌러.'}
+  $('#lastAt').textContent='마지막으로 가져온 시각: '+fmtAt(d.at)+' · 저장된 데이터로 보는 중. 최신 조회수나 새 영상이 필요할 때만 '유튜브에서 최신 데이터 받기'를 눌러.'}
   if(tok()){syncMsg('켜짐 · 확인 중...');await syncPull(false)}})();
 }
 </script>
