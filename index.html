@@ -55,7 +55,8 @@ body:not(.trOn) .ko{display:none}
 .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}.dash .panel{padding:14px}.dash b{display:block;font-size:17px;margin:2px 0}
 @media(max-width:600px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ic.sel{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
-.studio{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}@media(max-width:800px){.studio{grid-template-columns:1fr}}
+.studio{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}.studio.focus{grid-template-columns:minmax(0,1fr)}.studio.focus .books{display:none}@media(max-width:800px){.studio{grid-template-columns:1fr}}
+@media(max-width:700px){.dash{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.dash .panel{flex:0 0 72%;scroll-snap-align:start}}
 .bk{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px;font-weight:400}.bk.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}.bk .hint{display:block}
 .ilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.ic{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:0;padding:10px 12px}.ic:hover{border-color:var(--ink)}
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.steps button{background:#fff;color:var(--ink);min-height:36px;padding:6px 12px;font-size:14px}.steps button.on{background:var(--ink);color:#fff}
@@ -906,8 +907,9 @@ function stDash(){
 
 function vStudio(){
   const b=curBook(),i=curIdea();
-  let h=`<div class="panel" style="margin-bottom:14px;border-color:var(--ink)"><b>한 번 쓰고 세 번 내보내기.</b> <span class="hint">매주 책 속 문장 하나로 <b>챕터</b>(2~4분)를 쓰고, 그 실천을 직접 해봐. 챕터마다 <b>숏폼·릴스</b>를 뽑고, 챕터 3~4개가 모이면 10~15분 <b>에피소드</b>로 합쳐. 짧게 꾸준히 만들면서 수익화에 필요한 시청시간도 채우는 구조야.</span></div>`+stDash();
-  h+=`<div class="studio"><div class="panel books"><div class="row" style="justify-content:space-between;align-items:center"><b>읽는 책</b><button class="ghost" data-act="newBook" style="min-height:34px;padding:4px 10px">+ 책 추가</button></div>
+  const focus=!!(i||(stEp&&curEp()));
+  let h=focus?'':`<div class="panel" style="margin-bottom:14px;border-color:var(--ink)"><b>한 번 쓰고 세 번 내보내기.</b> <span class="hint">매주 책 속 문장 하나로 <b>챕터</b>(2~4분)를 쓰고, 그 실천을 직접 해봐. 챕터마다 <b>숏폼·릴스</b>를 뽑고, 챕터 3~4개가 모이면 10~15분 <b>에피소드</b>로 합쳐. 짧게 꾸준히 만들면서 수익화에 필요한 시청시간도 채우는 구조야.</span></div>`+stDash();
+  h+=`<div class="studio${focus?' focus':''}"><div class="panel books"><div class="row" style="justify-content:space-between;align-items:center"><b>읽는 책</b><button class="ghost" data-act="newBook" style="min-height:34px;padding:4px 10px">+ 책 추가</button></div>
    ${ST.books.length?ST.books.map(x=>`<button class="bk${x.id===stBook?' on':''}" data-act="selBook" data-b="${x.id}"><b>${esc(x.title||'제목 없음')}</b><span class="hint">${esc(x.author||'')} · 아이디어 ${x.ideas.length} · 업로드 ${x.ideas.filter(y=>y.status==='done').length}</span></button>`).join(''):'<p class="hint">읽고 있는 책을 추가해.</p>'}${ST.books.some(x=>x.sample)?'':'<button class="ghost" data-act="sample" style="min-height:34px;margin-top:10px;width:100%;font-size:13px">예시 책으로 흐름 보기</button>'}
    <div class="row" style="justify-content:space-between;align-items:center;margin-top:18px"><b>에피소드 (합본)</b><button class="ghost" data-act="newEp" style="min-height:34px;padding:4px 10px">+ 에피소드</button></div>
    ${ST.eps.length?ST.eps.map(x=>`<button class="bk${x.id===stEp?' on':''}" data-act="selEp" data-id="${x.id}"><b>${esc(x.title||x.problem||'제목 없음')}</b><span class="hint">챕터 ${x.chIds.length}개 · ${stLabel(x.status)}</span></button>`).join(''):'<p class="hint">챕터 대본이 3개쯤 쌓이면 만들어.</p>'}
