@@ -434,7 +434,7 @@ function vRise(){
 }
 // 새 영상 탐색 (검색)
 let DISC=[];
-async function searchVideos(q,days,lang,durs,all){durs=durSearch();
+async function searchVideos(q,days,lang,durs,all){const market=!!durs;durs=durs||durSearch();
   let items=[];
   for(const d of durs){
   const sp={part:'snippet',type:'video',order:'viewCount',maxResults:50,q,...(d!=='any'?{videoDuration:d}:{}),publishedAfter:new Date(Date.now()-days*864e5).toISOString()};
@@ -450,8 +450,8 @@ async function searchVideos(q,days,lang,durs,all){durs=durSearch();
   const subs={};c.items.forEach(x=>subs[x.id]=x.statistics.hiddenSubscriberCount?0:+x.statistics.subscriberCount);
   const now=Date.now();
   return v.items.map(it=>{const t=it.snippet.thumbnails||{};const age=Math.max(1,(now-new Date(it.snippet.publishedAt))/864e5);const sb=subs[it.snippet.channelId]||0;const views=+it.statistics.viewCount||0;
-    return{id:it.id,ch:it.snippet.channelId,chTitle:it.snippet.channelTitle,subs:sb,title:it.snippet.title,tags:it.snippet.tags||[],date:it.snippet.publishedAt,views,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),vertical:vert(it),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||'',age:Math.floor(age),perDay:views/age,xSub:sb?views/sb:0,xMed:0,q}})
-    .filter(x=>durOk(x)&&!known.has(x.ch));
+    return{id:it.id,ch:it.snippet.channelId,chTitle:it.snippet.channelTitle,subs:sb,title:it.snippet.title,desc:(it.snippet.description||'').slice(0,400),tags:it.snippet.tags||[],date:it.snippet.publishedAt,views,likes:+it.statistics.likeCount||0,comments:+it.statistics.commentCount||0,sec:dur(it.contentDetails.duration),vertical:vert(it),thumb:(t.maxres||t.high||t.medium||t.default||{}).url||'',age:Math.floor(age),perDay:views/age,xSub:sb?views/sb:0,xMed:0,q}})
+    .filter(x=>(market?(x.sec>180&&!x.vertical&&!/#shorts?\b/i.test(x.title)):durOk(x))&&!known.has(x.ch));
 }
 $('#dgo').addEventListener('click',async()=>{
   if(!$('#key').value.trim()){$('#dlog').textContent='API 키를 먼저 넣어줘.';return}
@@ -939,13 +939,16 @@ function stIdeaView(b,i){
   <div class="steps">${STEPS.map((x,k)=>`<button data-act="step" data-s="${k+1}" class="${s===k+1?'on':''}">${'①②③④⑤⑥'[k]} ${x}</button>`).join('')}</div><div class="panel">`;
   if(s===1)h+=`<p class="hint" style="margin-top:0">이 문장에서 영상 하나를 뽑아. 통념과 "사실은"이 선명할수록 클릭돼.</p>
    <div class="row"><div><label>주제어 (한국어)</label><input data-b="idea.topic" value="${esc(i.topic)}" placeholder="미루기"></div><div><label>주제어 (영어, 해외 검색용)</label><input data-b="idea.kwEn" value="${esc(i.kwEn)}" placeholder="procrastination brain"></div></div>
+   <label style="margin-top:10px">수요 확인에 쓸 검색어 <span class="hint">생활 단어를 뇌과학·심리 분야 표현으로 바꿔서 찾아. 직접 고쳐도 돼</span></label>
+   <div class="row"><div style="flex:1 1 240px"><input data-b="idea.qKo" value="${esc(i.qKo||'')}" placeholder="한국어: 뇌가 만든 현실, 예측하는 뇌"></div><div style="flex:1 1 240px"><input data-b="idea.qEn" value="${esc(i.qEn||'')}" placeholder="영어: predictive brain, perception illusion"></div><div style="flex:0 0 auto"><button class="ghost" data-act="reTerms" style="min-height:42px">추천 받기</button></div></div>
    <label style="margin-top:10px">사람들이 보통 믿는 것 (통념)</label><input data-b="idea.belief" value="${esc(i.belief)}" placeholder="미루는 건 게을러서다">
    <label style="margin-top:10px">사실은 (책이 말하는 것)</label><input data-b="idea.truth" value="${esc(i.truth)}" placeholder="미루기는 시간 관리가 아니라 감정 관리 문제다">
    <div class="row" style="margin-top:12px"><button data-act="step" data-s="2">다음: 수요 확인 →</button></div>`;
-  if(s===2){const d=i.demand;h+=`<p class="hint" style="margin-top:0">만들기 전에 사람들이 이 주제를 보는지 확인해. 해외에서 터졌는데 한국엔 적은 주제가 제일 좋은 기회야. (영상 길이: 위 필터 기준 · 최근 2년 · 할당량 약 400)</p>
+  if(s===2){const d=i.demand;h+=`<p class="hint" style="margin-top:0">만들기 전에 사람들이 이 주제를 보는지 확인해. 해외에서 터졌는데 한국엔 적은 주제가 제일 좋은 기회야. (① 핵심의 검색어 사용 · 4분 이상 가로 영상 · 최근 2년 · 할당량 약 1,000)</p>
    <button data-act="check">${d?'다시 확인':'수요 확인하기'}</button> <span id="ckmsg" class="hint"></span>
    ${d?`<div class="dash" style="margin-top:12px"><div class="panel"><div class="hint">해외 (영어)</div><b>터진 영상 ${d.en.out}개</b><div class="hint">검색 ${d.en.n}개 중</div></div><div class="panel"><div class="hint">한국</div><b>터진 영상 ${d.ko.out}개</b><div class="hint">검색 ${d.ko.n}개 중</div></div><div class="panel" style="grid-column:span 2"><div class="hint">판단</div><b>${esc(d.verdict)}</b><div class="hint">${esc(d.tip)}</div></div></div>
-   <p style="margin:16px 0 8px"><b>레퍼런스</b> <span class="hint">구독자 대비 잘 터진 순 · 2~3개 열어서 앞 30초를 꼭 봐</span></p><div class="cards">${d.refs.map(v=>card(v,`<span class="badge f">${v.xSub.toFixed(1)}x 구독자</span><span class="badge">${v.lang==='ko'?'한국':'해외'}</span>`)).join('')}</div>
+   ${d.per?`<details style="margin-top:10px"><summary class="hint">검색어별 결과 (주제와 무관한 영상은 제외)</summary><table style="margin-top:6px"><tbody>${d.per.map(x=>`<tr><td>${esc(x.q)}</td><td class="n">${x.lang==='ko'?'한국':'해외'}</td><td class="n">관련 ${x.rel}/${x.n}</td><td class="n">터짐 ${x.out}</td></tr>`).join('')}</tbody></table></details>`:''}
+   <p style="margin:16px 0 8px"><b>레퍼런스</b> <span class="hint">해외·한국 각각 구독자 대비 잘 터진 순 · 2~3개 열어서 앞 30초를 꼭 봐</span></p><div class="cards">${d.refs.map(v=>card(v,`<span class="badge f">${v.xSub.toFixed(1)}x 구독자</span><span class="badge">${v.lang==='ko'?'한국':'해외'}</span>`)).join('')}</div>
    <div class="row" style="margin-top:10px"><button class="ghost" data-act="refPrompt">레퍼런스 구조 분석 요청 복사</button><span class="hint" style="align-self:center">Claude에 붙여넣으면 장면별 구조를 뜯어줘</span></div>`:''}
    <div class="row" style="margin-top:12px"><button data-act="step" data-s="3">다음: 제목·썸네일 →</button></div>`;}
   if(s===3){const ts=stTitles(i);h+=`<p class="hint" style="margin-top:0">대본보다 제목·썸네일을 먼저 정해. 누르고 싶은 제목이 안 나오면 아이디어를 바꾸는 게 맞아.</p>
@@ -1021,21 +1024,52 @@ function stTitles(i){
     b?`${t}의 진짜 비밀 (${b.replace(/다$/,'') }가 아닙니다)`:`${t}의 진짜 비밀 (의지가 아닙니다)`,
     a?`3일만 이렇게 해보세요: ${a}`:`3일이면 ${josa(t,'이가')} 달라지는 뇌과학`])].filter(Boolean);
 }
+// 생활 단어 → 뇌과학·심리 분야에서 실제로 쓰는 말 (한국어·영어 검색어)
+const CONCEPTS=[
+ [/현실|세상|지각|보는/,['뇌가 만든 현실','예측하는 뇌','착각 뇌과학'],['predictive brain','how your brain creates reality','perception illusion brain','controlled hallucination']],
+ [/결정|선택|우유부단|고르/,['결정 장애 심리','선택 뇌과학','감정과 결정'],['decision making brain','decision fatigue psychology','emotions and decision making']],
+ [/미루|게으|귀찮/,['미루는 습관 심리','미루기 뇌과학'],['procrastination psychology','why you procrastinate brain']],
+ [/습관|루틴/,['습관 뇌과학','습관 만드는 법 심리'],['habit formation brain','how habits work psychology']],
+ [/가소성|바뀐다|변화|뇌는 쓰는/,['뇌가소성','뇌는 바뀐다'],['neuroplasticity','rewire your brain']],
+ [/거절|무시|따돌|외로|소외/,['거절 상처 심리','외로움 뇌과학'],['social rejection brain','loneliness psychology','why rejection hurts']],
+ [/불안|걱정|생각이 많|오버/,['불안 뇌과학','생각이 많은 이유 심리'],['anxiety brain','overthinking psychology']],
+ [/도파민|중독|쇼츠|폰/,['도파민 중독','도파민 디톡스'],['dopamine addiction','dopamine detox']],
+ [/수면|잠/,['수면 뇌과학','잠 못 자는 이유'],['sleep brain science','why we sleep']],
+ [/기억|망각/,['기억 뇌과학','기억력 심리'],['how memory works brain','memory psychology']],
+ [/무의식|자동|충동/,['무의식 심리','무의식이 결정한다'],['unconscious mind psychology','your brain decides before you']],
+ [/자존감|자신감|열등/,['자존감 심리','자존감 높이는 법 뇌과학'],['self esteem psychology','confidence brain science']],
+ [/집중|주의/,['집중력 뇌과학','집중 안 되는 이유'],['focus brain science','attention span psychology']],
+ [/동기|의지|절제|자기통제/,['의지력 심리','자기통제 뇌과학'],['self discipline psychology','willpower brain']],
+ [/감정|분노|화가 나|우울/,['감정 조절 뇌과학','감정 심리'],['emotional regulation brain','emotions psychology']],
+ [/시간|빨리 간다/,['시간 지각 뇌과학','시간이 빨리 가는 이유'],['time perception brain','why time flies']],
+ [/공감|타인|관계/,['공감 뇌과학','인간관계 심리'],['empathy brain','social brain psychology']]];
+const CTX_KO=/(뇌|심리|과학|신경|마음|연구|실험|습관|감정|무의식)/,CTX_EN=/(brain|psycholog|neuro|science|mind|research|study|habit|emotion|behavior|cognitive)/i;
+async function suggestTerms(i){
+  const t=(i.topic+' '+i.src+' '+i.truth).trim(),hit=CONCEPTS.filter(([re])=>re.test(t)).slice(0,2);
+  let ko=[...new Set(hit.flatMap(h=>h[1]))],en=[...new Set(hit.flatMap(h=>h[2]))];
+  if(!ko.length&&i.topic)ko=[i.topic+' 뇌과학',i.topic+' 심리'];
+  if(!en.length){let e=i.kwEn.trim();try{if(!e&&i.topic)e=(await translatorKoEn().translate(i.topic)).toLowerCase()}catch(x){}if(e)en=[e+' brain',e+' psychology']}
+  else if(i.kwEn.trim())en.unshift(i.kwEn.trim());
+  i.qKo=ko.slice(0,3).join(', ');i.qEn=[...new Set(en)].slice(0,4).join(', ');i.qAuto=true;
+}
 async function stCheck(i){
   if(!$('#key').value.trim()){$('#ckmsg').textContent='설정에서 API 키를 먼저 넣어줘.';return}
-  const ko=i.topic.trim();let en=i.kwEn.trim();
-  if(!ko&&!en){$('#ckmsg').textContent='① 핵심에서 주제어를 먼저 적어줘.';return}
-  try{if(!en&&ko){$('#ckmsg').textContent='영어 주제어 번역 중...';en=(await (translatorKoEn()).translate(ko)).toLowerCase();i.kwEn=en;}}catch(e){}
-  const run=async(q,lang)=>{if(!q)return[];$('#ckmsg').textContent=`"${q}" 검색 중...`;return (await searchVideos(q,730,lang,null,true)).map(v=>({...v,lang}))};
+  if(!i.topic.trim()&&!i.kwEn.trim()){$('#ckmsg').textContent='① 핵심에서 주제어를 먼저 적어줘.';return}
+  if(!i.qKo&&!i.qEn){$('#ckmsg').textContent='검색어 만드는 중...';await suggestTerms(i)}
+  const ko=(i.qKo||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,2),en=(i.qEn||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,3);
+  // 시장 수요는 길이 필터와 상관없이 4분 이상 가로 영상 전체로 봄 (요즘 이 분야 히트는 8~20분)
+  const per=[],run=async(q,lang)=>{$('#ckmsg').textContent=`"${q}" 검색 중...`;const r=(await searchVideos(q,730,lang,['medium','long'],true)).map(v=>({...v,lang,q}));
+    const ctx=lang==='ko'?CTX_KO:CTX_EN,rel=r.filter(v=>ctx.test(v.title+' '+(v.desc||'')+' '+(v.tags||[]).join(' ')));per.push({q,lang,n:r.length,rel:rel.length,out:rel.filter(v=>v.xSub>=1).length});return rel};
   try{
-    const E=await run(en,'en'),K=await run(ko,'ko');
+    const uniq=a=>[...new Map(a.map(v=>[v.id,v])).values()];
+    let E=[],K=[];for(const q of en)E.push(...await run(q,'en'));for(const q of ko)K.push(...await run(q,'ko'));E=uniq(E);K=uniq(K);
     const eo=E.filter(v=>v.xSub>=1),ko2=K.filter(v=>v.xSub>=1);
     let verdict,tip;
-    if(eo.length>=5&&ko2.length<=2){verdict='기회';tip='해외에선 검증됐는데 한국엔 아직 적어. 해외 레퍼런스 구조를 한국 상황으로 옮기면 돼.'}
-    else if(ko2.length>=5){verdict='검증됐지만 경쟁 많음';tip='수요는 확실해. 같은 주제를 네 실천 경험이나 책의 다른 각도로 비틀어야 묻히지 않아.'}
-    else if(eo.length+ko2.length<=1){verdict='수요 불확실';tip='터진 영상이 거의 없어. 주제어를 바꿔 다시 확인하거나 더 넓은 주제(수면, 불안, 습관 등)에 엮어봐.'}
+    if(eo.length>=5&&ko2.length<=3){verdict='기회';tip='해외에선 검증됐는데 한국엔 아직 적어. 해외 레퍼런스 구조를 한국 상황으로 옮기면 돼.'}
+    else if(ko2.length>=6){verdict='검증됐지만 경쟁 많음';tip='수요는 확실해. 같은 주제를 네 실천 경험이나 책의 다른 각도로 비틀어야 묻히지 않아.'}
+    else if(eo.length+ko2.length<=1){verdict='수요 불확실';tip='관련 영상 중 터진 게 거의 없어. 검색어를 바꿔보거나 더 넓은 주제(불안, 습관, 도파민 등)에 엮어봐.'}
     else{verdict='무난';tip='수요가 어느 정도 있어. 제목·썸네일에서 승부가 나.'}
-    i.demand={at:Date.now(),verdict,tip,en:{n:E.length,out:eo.length},ko:{n:K.length,out:ko2.length},refs:[...eo,...ko2].sort((a,b)=>b.xSub-a.xSub).slice(0,6).map(v=>({id:v.id,title:v.title,chTitle:v.chTitle,subs:v.subs,views:v.views,xSub:v.xSub,xMed:0,sec:v.sec,age:v.age,thumb:v.thumb,lang:v.lang,tags:[]}))};
+    i.demand={at:Date.now(),verdict,tip,per,en:{n:E.length,out:eo.length},ko:{n:K.length,out:ko2.length},refs:[...eo.slice().sort((a,b)=>b.xSub-a.xSub).slice(0,4),...ko2.slice().sort((a,b)=>b.xSub-a.xSub).slice(0,4)].map(v=>({id:v.id,title:v.title,chTitle:v.chTitle,subs:v.subs,views:v.views,xSub:v.xSub,xMed:0,sec:v.sec,age:v.age,thumb:v.thumb,lang:v.lang,tags:[]}))};
     if(i.status==='idea')i.status='checked';stSave();vStudio();
   }catch(e){$('#ckmsg').textContent='오류: '+e.message}
 }
@@ -1138,7 +1172,10 @@ vw.addEventListener('input',e=>{
   if(el.dataset.beat&&i){i.beats[el.dataset.beat]=el.value;const sp=document.querySelector(`[data-sec="${el.dataset.beat}"]`);const r=BEATS.find(x=>x[0]===el.dataset.beat)[2];if(sp)sp.textContent=secOf(el.value)+'초 / 목표 '+Math.round(ST.len*60*r)+'초';let tot=0;BEATS.forEach(([k])=>tot+=secOf(i.beats[k]));$('#tot').textContent='≈ '+mmss(tot);if($('#chk'))$('#chk').innerHTML=stChecks(i);stSave()}
   if(el.dataset.set){ST[el.dataset.set]=+el.value;stSave();vStudio()}
 });
-vw.addEventListener('change',e=>{if(tab==='studio'&&e.target.dataset.b==='ep.problem')vStudio()});
+vw.addEventListener('change',e=>{if(tab!=='studio')return;const b=e.target.dataset.b,i=curIdea();
+  if(b==='ep.problem')vStudio();
+  if(i&&['idea.topic','idea.kwEn','idea.truth'].includes(b)&&i.qAuto!==false)suggestTerms(i).then(()=>{stSave();vStudio()});
+  if(i&&['idea.qKo','idea.qEn'].includes(b)){i.qAuto=false;stSave()}});
 vw.addEventListener('click',e=>{
   if(tab!=='studio')return;const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;let b=curBook(),i=curIdea();
   if(a==='newEp'){const e=newEp();ST.eps.unshift(e);stEp=e.id;stIdea=''}
@@ -1163,6 +1200,7 @@ vw.addEventListener('click',e=>{
   else if(a==='back'){stIdea=''}
   else if(a==='step'){i.step=+el.dataset.s;window.scrollTo?.(0,$('#view').offsetTop-80)}
   else if(a==='check'){stCheck(i);return}
+  else if(a==='reTerms'){suggestTerms(i).then(()=>{stSave();vStudio()});return}
   else if(a==='pickTitle'){i.title=el.dataset.t}
   else if(a==='refPrompt'){copyText(`아래 유튜브 영상들의 구조를 뜯어줘. 초 단위로 어떤 장면에서 무엇을 말했는지(후킹 → 전개 → 근거 → 마무리), 화면 구성, 내가 ${ST.len}분 영상으로 따라 쓸 수 있는 틀로 정리해줘. 자막은 아래에 붙일게.\n\n`+i.demand.refs.map(v=>`${v.title} | https://youtu.be/${v.id}`).join('\n'),el,'복사됨 · Claude에 붙여넣고, 각 영상 "스크립트 표시" 자막도 같이 붙여줘');return}
   else if(a==='scriptPrompt'){copyText(stScriptPrompt(b,i),el,'복사됨 · Claude에 붙여넣어');return}
